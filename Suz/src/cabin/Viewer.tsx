@@ -9,14 +9,14 @@ export interface ViewerProps {
 const source = { html };
 export default function Viewer({ seat, focus, onStatus }: ViewerProps) {
   const target = seat + ":" + focus;
-  const ref = useRef<WebView>(null);
+  const ref = useRef<WebView<{}>>(null);
   const send = () =>
     ref.current?.injectJavaScript(
       "window.suzSeat?.(" + JSON.stringify(target) + "); true;",
     );
   useEffect(send, [target]);
   return (
-    <WebView
+    <WebView<{}>
       ref={ref}
       source={source}
       originWhitelist={["*"]}

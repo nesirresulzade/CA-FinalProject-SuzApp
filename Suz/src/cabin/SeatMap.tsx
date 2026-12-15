@@ -1,5 +1,11 @@
 import React, { useEffect, useState, useRef } from "react";
-import { ScrollView, View, Pressable, useWindowDimensions } from "react-native";
+import {
+  ScrollView,
+  View,
+  Pressable,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from "react-native";
 import Svg, { Path, Rect, G, Text as Label } from "react-native-svg";
 import { ROWS, seats, type Seat } from "../model";
 import { C, T } from "../components/ui";
@@ -19,7 +25,7 @@ export default function SeatMap({
   const { width } = useWindowDimensions();
   const [zoom, setZoom] = useState(true);
   const [height, setHeight] = useState(320);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const scale = zoom
     ? Math.min(width - 40, 430) / 340
     : Math.min((height - 4) / end, (width - 40) / 340);

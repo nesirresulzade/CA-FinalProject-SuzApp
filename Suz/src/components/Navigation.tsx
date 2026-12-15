@@ -100,8 +100,8 @@ export function SearchPicker({
             <Card style={{ padding: 22, paddingBottom: 36 }}>
               <View style={s.spread}>
                 <T size={22} bold>
-                  {
-                    {
+                  {picker
+                    ? {
                       origin: "Haradan",
                       dest: "Haraya",
                       date: "Uçuş tarixi",
@@ -109,7 +109,7 @@ export function SearchPicker({
                       count: "Sərnişin sayı",
                       class: "Sinif",
                     }[picker]
-                  }
+                    : ""}
                 </T>
                 <Pressable
                   accessibilityRole="button"
