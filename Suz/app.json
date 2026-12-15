@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Süz",
+    "slug": "suz-passenger",
+    "icon": "./assets/icon.png",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["android", "ios", "web"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "az.suz.passenger" },
+    "android": { "package": "az.suz.passenger" },
+    "web": { "bundler": "metro", "favicon": "./assets/icon.png" }
+  }
+}

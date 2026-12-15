@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90" viewBox="0 0 150 90">
+<circle cx="123" cy="32" r="21" fill="#FFCA98"/>
+<path d="M89 84L113 62L132 64L150 52V90H89Z" fill="#39756D" opacity="1"/>
+<path d="M109 70L119 42H114V35H119L121 12L123 35H128V42H123L132 70Z" fill="#9BC8BC" opacity="1"/>
+<path d="M73 90L100 71L150 65V90Z" fill="#28545B" opacity="1"/>
+</svg>
