@@ -21,14 +21,26 @@ import {
   type Flight,
   shift,
   validDate,
-  destinationPrice,
+  routeFlights,
 } from "./data";
-type Picker = "" | "date" | "return" | "class" | "count" | "origin" | "dest";
+type Picker =
+  | "party"
+  | ""
+  | "date"
+  | "return"
+  | "class"
+  | "count"
+  | "origin"
+  | "dest";
 export type Page =
   | "splash"
   | "intro"
   | "auth"
   | "home"
+  | "route"
+  | "routeSummary"
+  | "pastPass"
+  | "pdf"
   | "results"
   | "details"
   | "map"
@@ -62,6 +74,7 @@ export function useJourney() {
     [outbound, setOutbound] = useState<Flight>(flights[0]),
     [leg, setLeg] = useState(0),
     [fare, setFare] = useState<Fare>("Light");
+  const [hasSeat, setHasSeat] = useState(false);
   const [seat, setSeat] = useState<Seat>(seatById["12A"]),
     [assigned, setAssigned] = useState<string[]>([]),
     [people, setPeople] = useState<Person[]>([{ ...demoPerson }]),
@@ -91,7 +104,9 @@ export function useJourney() {
                 typeof t.name === "string",
             )
           )
-            setTickets(a);
+            setTickets(
+              a.map((t) => (t.ref === previousTicket.ref ? previousTicket : t)),
+            );
         }
       })
       .catch(() => {});
@@ -102,6 +117,7 @@ export function useJourney() {
     setPage(p);
   };
   const root = (p: Page) => {
+    if (p === "home") setRound(false);
     setMessage("");
     setPicker("");
     setHistory([]);
@@ -110,6 +126,12 @@ export function useJourney() {
   const back = () => {
     if (picker) {
       setPicker("");
+      return;
+    }
+    if (page === "route") setRound(false);
+    if (page === "auth" && register) {
+      setRegister(false);
+      setMessage("");
       return;
     }
     if (page === "cabin") {
@@ -146,12 +168,18 @@ export function useJourney() {
   };
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!history.length && !picker) return false;
+      if (
+        !history.length &&
+        !picker &&
+        !["trips", "profile", "pass"].includes(page) &&
+        !(page === "auth" && register)
+      )
+        return false;
       back();
       return true;
     });
     return () => sub.remove();
-  }, [history, page, picker, assigned, personIdx, leg, outbound]);
+  }, [history, page, picker, assigned, personIdx, leg, outbound, register]);
   const [here, there] = leg === 0 ? [origin, dest] : [dest, origin],
     legDate = leg === 0 ? date : returnDate;
   const minSeatIndex = Math.floor(assigned.length / count) * count;
@@ -182,6 +210,14 @@ export function useJourney() {
       if (page === "cabin") setHistory((h) => h.slice(0, -1));
     }
   };
+  function openRoute(mode: "round" | "reverse") {
+    setRound(mode === "round");
+    if (mode === "reverse") {
+      setOrigin(dest);
+      setDest(origin);
+    }
+    go("route");
+  }
   const startSearch = () => {
     if (
       !validDate(date) ||
@@ -195,7 +231,7 @@ export function useJourney() {
     setAssigned([]);
     setFlight(flights[0]);
     setFare("Light");
-    go("results");
+    go(page === "route" ? "routeSummary" : "results");
   };
   const detailsNext = () => {
     if (round && leg === 0) {
@@ -205,6 +241,7 @@ export function useJourney() {
       return;
     }
     setAssigned([]);
+    setHasSeat(false);
     setSeat(seatById[firstSeat]);
     setPeople(
       Array.from({ length: count }, (_, i) =>
@@ -259,6 +296,8 @@ export function useJourney() {
           seat: id,
           flight: f.code,
           time: f.start,
+          direct: f.direct,
+          gate: "B12",
           total: f.price + fareFee(fare) + seatFee(seatById[id], fare) + 24,
         };
       });
@@ -266,6 +305,7 @@ export function useJourney() {
       await Storage.setItem("suz.demo.trips.v1", JSON.stringify(next));
       setTickets(next);
       setCurrent(created[0]);
+      setTripTab("Aktiv uçuşlar");
       setCard("4242 4242 4242 4242");
       setCvv("123");
       root("pass");
@@ -277,7 +317,7 @@ export function useJourney() {
   };
   const openTicket = (t: Ticket) => {
     setCurrent(t);
-    go("pass");
+    go(t.date < dateISO(0) ? "pastPass" : "pass");
   };
   const openPick = (key: Picker) => {
     setMessage("");
@@ -285,11 +325,7 @@ export function useJourney() {
     setPicker(key);
   };
   const dates = Array.from({ length: 3 }, (_, i) => shift(legDate, i - 1));
-  const choices = flights
-    .map((f) => ({
-      ...f,
-      price: f.price + destinationPrice(leg ? here : there) - 189,
-    }))
+  const choices = routeFlights(here, there, legDate)
     .filter((f) => sort !== "Birbaşa uçuşlar" || f.direct)
     .sort((a, b) =>
       sort === "Ən sürətli" ? a.duration - b.duration : a.price - b.price,
@@ -301,7 +337,8 @@ export function useJourney() {
     setCount(1);
     setRound(false);
     setLeg(0);
-    setFlight({ ...flights[0], price: destinationPrice(dest) });
+    setFlight(routeFlights(origin, dest, date)[0]);
+    setHasSeat(true);
     setFare("Light");
     setAssigned([]);
     setPeople([{ ...demoPerson, name: display }]);
@@ -390,6 +427,9 @@ export function useJourney() {
     choices,
     upcoming,
     exploreCabin,
+    openRoute,
+    hasSeat,
+    setHasSeat,
   };
 }
 export type Journey = ReturnType<typeof useJourney>;

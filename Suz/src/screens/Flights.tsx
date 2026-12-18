@@ -4,7 +4,15 @@ import { Btn, Card, C, s, T, Tabs } from "../components/ui";
 import { Icon } from "../components/Artwork";
 import { Header, RouteCard } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
-import { cities, dateISO, dateLabel, fares, fareFee } from "../model";
+import { routePrice, airports } from "../booking/data";
+import {
+  stopLabel,
+  cities,
+  dateISO,
+  dateLabel,
+  fares,
+  fareFee,
+} from "../model";
 
 export function Results({
   back,
@@ -53,7 +61,7 @@ export function Results({
                 {dateLabel(d, true)}
               </T>
               <T size={12} color={i === 1 ? C.lime : C.muted}>
-                {choices.reduce((min, f) => Math.min(min, f.price), Infinity)} ₼
+                {routePrice(here, there, d)} ₼
               </T>
             </Card>
           </Pressable>
@@ -114,15 +122,20 @@ export function Details({
       <RouteCard
         from={here}
         to={there}
-        info={dateLabel(legDate) + "   ·   " + flight.code}
+        info={[dateLabel(legDate), flight.code, stopLabel(flight.direct)].join(
+          "   ·   ",
+        )}
       />
       <Card>
         <T bold>
-          {flight.start} ● {cities[here]} · Terminal 1
+          {flight.start} ● {airports[here]} · Terminal 1
         </T>
-        <T color={C.muted}> ┊ {flight.airline} · Airbus A320</T>
+        <T color={C.muted}> ┊ {flight.code} · Airbus A320</T>
         <T bold>
-          {flight.end} ● {cities[there]} · Beynəlxalq terminal
+          {flight.end} ● {airports[there]}
+        </T>
+        <T size={13} color={C.muted}>
+          Beynəlxalq terminal
         </T>
       </Card>
       <T size={23} bold>

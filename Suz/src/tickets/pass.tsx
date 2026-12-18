@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
-import { Ticket, dateLabel } from "../model";
+import { Ticket, dateLabel, boardingTime } from "../model";
 const data = (t: Ticket) =>
   JSON.stringify({
     demo: true,
@@ -55,7 +55,11 @@ export async function printPass(t: Ticket) {
     dateLabel(t.date) +
     " · " +
     t.time +
-    "</p><p>Qapı B12 · Oturacaq " +
+    "</p><p>Minik " +
+    boardingTime(t.time) +
+    " · Qapı " +
+    escape(t.gate ?? "B12") +
+    " · Oturacaq " +
     t.seat +
     "</p>" +
     qr +

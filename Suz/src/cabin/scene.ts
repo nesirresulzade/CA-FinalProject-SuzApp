@@ -1,3 +1,5 @@
+import { createSeatView, installBatches } from "./seatView";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { addWings } from "./wings";
 import { flightSky } from "./sky";
 import { moldedPlastic, textile, seatLabel, cardPrint } from "./materials";
@@ -19,11 +21,11 @@ function run() {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(93, 1, 0.025, 180);
   const gl = new T.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
   });
-  gl.setPixelRatio(Math.min(devicePixelRatio, 1.7));
-  gl.toneMapping = T.ACESFilmicToneMapping;
+  const nativeRatio = Math.min(devicePixelRatio, 1.5);
+  gl.setPixelRatio(nativeRatio);
   gl.toneMappingExposure = 1.13;
   document.body.appendChild(gl.domElement);
   const mat = (color: string, roughness = 0.73, metalness = 0) =>
@@ -39,7 +41,7 @@ function run() {
     carpet = mat("#39474b"),
     rail = mat("#677477");
   const box = new T.BoxGeometry(1, 1, 1),
-    round = new RoundedBoxGeometry(1, 1, 1, 2, 0.12);
+    round = mergeVertices(new RoundedBoxGeometry(1, 1, 1, 2, 0.12));
   const batches = new Map<T.BufferGeometry, Map<T.Material, T.Matrix4[]>>();
   function part(
     g: T.BufferGeometry,
@@ -83,8 +85,8 @@ function run() {
   part(box, runner, 0, 0.006, mid, 0.47, 0.012, deckLength);
   for (const x of [-0.25, 0.25])
     part(box, rail, x, 0.014, mid, 0.012, 0.01, deckLength);
-  const tray = moldedPlastic(),
-    head = textile(),
+  const tray = shell,
+    head = fabric,
     stitch = mat("#73918e"),
     badge = seatLabel(),
     safety = cardPrint(),
@@ -247,18 +249,14 @@ function run() {
     );
   }
   addWings(scene);
-  for (const [g, materials] of batches)
-    for (const [m, matrices] of materials) {
-      const mesh = new T.InstancedMesh(g, m, matrices.length);
-      matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
-      mesh.castShadow =
-        m === fabric || m === head || m === pocket || m === tray;
-      mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      scene.add(mesh);
-    }
-  const sky = flightSky();
-  scene.add(sky.dome);
+  const updateDetails = installBatches(
+    scene,
+    batches,
+    round,
+    mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.12)),
+    box,
+    new Set([fabric, pocket, tray]),
+  );
   scene.add(new T.HemisphereLight("#fff8e9", "#8b9fa0", 1.46));
   const sun = new T.DirectionalLight("#fff2d1", 2.1);
   sun.position.set(-7, 8, 4);
@@ -272,7 +270,7 @@ function run() {
     far: 40,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.normalBias = 0.013;
   sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
@@ -283,6 +281,13 @@ function run() {
   const fill = new T.DirectionalLight("#c3dfed", 0.64);
   fill.position.set(4, 2, 1);
   scene.add(fill);
+  const view = createSeatView(gl, scene);
+  const sky = flightSky(view.texture);
+  const display = new T.Scene();
+  display.add(sky.dome);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let occupied = "",
+    captured = "";
   let yaw = 0,
     pitch = 0,
     desiredYaw = 0,
@@ -294,6 +299,9 @@ function run() {
     const [id, focus] = target.split(":");
     const s = seatById[id];
     if (!s) return;
+    const moved = occupied !== id;
+    occupied = id;
+    if (captured === id) notify("suz:shown:" + id);
     aim.set(s.x, 1.215, s.z + 0.085);
     camera.position.copy(aim);
     const windowView =
@@ -304,8 +312,14 @@ function run() {
           T.MathUtils.clamp(Math.atan2(11.9 - aim.z, 12.5), -0.33, 0.33))
       : -Math.sign(s.x) * 0.26;
     desiredPitch = -0.025;
-    yaw = desiredYaw;
-    pitch = desiredPitch;
+    if (moved || reducedMotion.matches) {
+      yaw = desiredYaw;
+      pitch = desiredPitch;
+    } else {
+      desiredYaw =
+        yaw +
+        Math.atan2(Math.sin(desiredYaw - yaw), Math.cos(desiredYaw - yaw));
+    }
     dirty = true;
   }
   window.suzSeat = choose;
@@ -316,25 +330,30 @@ function run() {
   };
   window.addEventListener("message", msg);
   document.addEventListener("message", msg);
-  let drag: { x: number; y: number } | null = null;
+  let drag: { id: number; x: number; y: number } | null = null;
   gl.domElement.onpointerdown = (e) => {
-    drag = { x: e.clientX, y: e.clientY };
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     gl.domElement.setPointerCapture(e.pointerId);
   };
   gl.domElement.onpointermove = (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     desiredYaw += (e.clientX - drag.x) * 0.007;
     desiredPitch = T.MathUtils.clamp(
       desiredPitch + (e.clientY - drag.y) * 0.005,
       -1.22,
       1.25,
     );
-    drag = { x: e.clientX, y: e.clientY };
+    drag.x = e.clientX;
+    drag.y = e.clientY;
     dirty = true;
   };
-  gl.domElement.onpointerup = gl.domElement.onpointercancel = () => {
-    drag = null;
-  };
+  gl.domElement.onlostpointercapture =
+    gl.domElement.onpointerup =
+    gl.domElement.onpointercancel =
+      (e: PointerEvent) => {
+        if (e.pointerId === drag?.id) drag = null;
+      };
   window.onkeydown = (e) => {
     if (e.key === "ArrowLeft") desiredYaw += 0.12;
     if (e.key === "ArrowRight") desiredYaw -= 0.12;
@@ -344,8 +363,8 @@ function run() {
     dirty = true;
   };
   const resize = () => {
-    const w = innerWidth,
-      h = innerHeight;
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight);
     gl.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -353,25 +372,76 @@ function run() {
   };
   window.addEventListener("resize", resize);
   resize();
-  choose("12A");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (window === parent && !window.ReactNativeWebView) choose("12A");
+  // Allow the native bridge / iframe to supply the real seat before capturing.
+  setTimeout(() => {
+    if (alive && !occupied) choose("12A");
+  }, 350);
   let lastFrame = performance.now();
+  let motionFrames = 0,
+    slowFrames = 0,
+    reduced = false;
+  // Ignore the first frame after idling or moving to another seat. Only reduce
+  // the drawing buffer for sustained missed frames, once per continuous pan.
+  function balanceResolution(moving: boolean, elapsed: number) {
+    if (!moving) {
+      slowFrames = motionFrames = 0;
+      if (reduced) gl.setPixelRatio(nativeRatio);
+      reduced = false;
+    } else if (!reduced && ++motionFrames > 2) {
+      slowFrames = elapsed > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+      if (slowFrames >= 4) {
+        gl.setPixelRatio(Math.min(1, nativeRatio * 0.8));
+        reduced = true;
+      }
+    }
+  }
   function render(now: number) {
     if (!alive) return;
     requestAnimationFrame(render);
-    if (document.hidden) {
+    if (document.hidden || !occupied) {
       lastFrame = now;
       return;
     }
     const elapsed = now - lastFrame;
     if (!dirty && (reducedMotion.matches || elapsed < 1000 / 24)) return;
     lastFrame = now;
-    if (!reducedMotion.matches) sky.advance(Math.min(elapsed / 1000, 0.15));
-    yaw += (desiredYaw - yaw) * 0.27;
-    pitch += (desiredPitch - pitch) * 0.27;
+    const entering = captured !== occupied;
+    if (entering) {
+      try {
+        updateDetails(aim);
+        view.capture(aim);
+        captured = occupied;
+      } catch {
+        alive = false;
+        notify("suz:error");
+        return;
+      }
+    }
+    const moving =
+      !entering &&
+      Math.abs(desiredYaw - yaw) + Math.abs(desiredPitch - pitch) > 0.0001;
+    balanceResolution(moving, elapsed);
+    sky.advance(
+      reducedMotion.matches ? 0 : Math.min(elapsed / 1000, 0.15),
+      reduced,
+    );
+    // Exponential damping in real time instead of a fixed fraction per frame.
+    const smoothing = reducedMotion.matches
+      ? 1
+      : 1 - Math.exp(-Math.min(elapsed, 80) / (drag ? 27 : 52));
+    yaw += (desiredYaw - yaw) * smoothing;
+    pitch += (desiredPitch - pitch) * smoothing;
     camera.rotation.set(pitch, yaw, 0, "YXZ");
-    gl.render(scene, camera);
+    gl.render(display, camera);
+    if (entering) {
+      const id = captured;
+      requestAnimationFrame(() => {
+        if (alive && occupied === id) notify("suz:shown:" + id);
+      });
+    }
     dirty =
+      reduced ||
       Math.abs(desiredYaw - yaw) + Math.abs(desiredPitch - pitch) > 0.0001;
   }
   render(performance.now());
@@ -384,6 +454,7 @@ function run() {
     "pagehide",
     () => {
       alive = false;
+      view.dispose();
       gl.dispose();
     },
     { once: true },

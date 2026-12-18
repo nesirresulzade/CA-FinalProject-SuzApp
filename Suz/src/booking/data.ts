@@ -20,7 +20,7 @@ export const flights = [
   },
   {
     code: "VF 182",
-    airline: "AJet",
+    airline: "AnadoluJet",
     start: "16:20",
     end: "21:00",
     duration: 340,
@@ -32,11 +32,11 @@ export type Flight = (typeof flights)[number];
 export const demoPerson = {
   name: "Aylin",
   surname: "Əliyeva",
-  dob: "1998-06-14",
+  dob: "14.06.1998",
   gender: "Qadın",
   doc: "AA0000000",
   email: "aylin@example.az",
-  phone: "+994500000000",
+  phone: "+994 50 000 00 00",
 };
 export type Person = typeof demoPerson;
 export const seed: Ticket = {
@@ -44,7 +44,7 @@ export const seed: Ticket = {
   name: "Aylin Əliyeva",
   from: "GYD",
   to: "IST",
-  date: dateISO(19),
+  date: dateISO(7),
   seat: "12A",
   flight: "J2 075",
   time: "09:20",
@@ -66,13 +66,47 @@ const prices: Record<string, number> = {
   ESB: 215,
 };
 export const destinationPrice = (city: string) => prices[city] ?? 189;
+
 export const previousTicket: Ticket = {
   ...seed,
   ref: "SUZ-PAST",
-  from: "IST",
-  to: "GYD",
-  date: dateISO(-18),
-  seat: "11A",
-  flight: "J2 076",
-  time: "15:30",
+  from: "GYD",
+  to: "TBS",
+  date: dateISO(-37),
+  seat: "14C",
+  flight: "J2 923",
+  time: "07:50",
+  gate: "A4",
+  total: 161,
 };
+export const airports: Record<string, string> = {
+  GYD: "Heydər Əliyev",
+  IST: "İstanbul Hava Limanı",
+  TBS: "Tbilisi Hava Limanı",
+  ESB: "Esenboğa Hava Limanı",
+};
+
+// The demo fares repeat weekly. Keep each date's quote stable as the date strip moves.
+const supplements = [0, 8, 14, 6, 18, 12, 16];
+export function routePrice(from: string, to: string, date: string) {
+  const days = Math.round(
+    (Date.parse(date) - Date.parse(dateISO(0))) / 86400000,
+  );
+  return (
+    destinationPrice(to === "GYD" ? from : to) +
+    supplements[((days % 7) + 7) % 7]
+  );
+}
+const inbound = [
+  { code: "J2 076", start: "13:00", end: "17:05" },
+  { code: "TK 334", start: "15:10", end: "19:05" },
+  { code: "VF 183", start: "16:20", end: "23:00" },
+];
+export function routeFlights(from: string, to: string, date: string): Flight[] {
+  const price = routePrice(from, to, date);
+  return flights.map((f, i) => ({
+    ...f,
+    ...(to === "GYD" ? inbound[i] : {}),
+    price: price + f.price - flights[0].price,
+  }));
+}

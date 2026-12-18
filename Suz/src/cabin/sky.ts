@@ -50,12 +50,18 @@ function weatherTexture() {
   return texture;
 }
 
-export function flightSky() {
+export function flightSky(cabin: T.CubeTexture) {
   const drift = { value: 0 };
+  const quick = { value: false };
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { weather: { value: weatherTexture() }, drift },
+    uniforms: {
+      quick,
+      cabin: { value: cabin },
+      weather: { value: weatherTexture() },
+      drift,
+    },
     vertexShader: `
       varying vec3 ray;
       void main(){
@@ -65,11 +71,15 @@ export function flightSky() {
         gl_Position.z=gl_Position.w;
       }`,
     fragmentShader: `
+      uniform samplerCube cabin;
       uniform sampler2D weather;
       uniform float drift;
+      uniform bool quick;
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
+        vec4 surface=textureCube(cabin,d);
+        if(surface.a>=.999){gl_FragColor=vec4(surface.rgb,1.);return;}
         vec3 sun=normalize(vec3(-.86,.19,-.48));
         float mu=max(dot(d,sun),0.);
         vec3 haze=mix(vec3(.77,.86,.94),vec3(1.,.87,.69),pow(mu,5.));
@@ -84,8 +94,9 @@ export function flightSky() {
           float slope=max(.012,-d.y);
           vec3 lower=mix(vec3(.28,.44,.54),haze,.24);
           // Composite slices from the bottom of the deck to its sunlit top.
-          for(int i=0;i<9;i++){
-            float height=float(i)/8.;
+          int layers=quick?5:9;
+          for(int i=0;i<layers;i++){
+            float height=float(i)/float(layers-1);
             vec2 p=(d.xz*(1300.-height*490.)/slope+travel)/6800.;
             float bank=texture2D(weather,p).r;
             float detail=texture2D(weather,p*3.6+vec2(.19,.36)).r;
@@ -98,15 +109,16 @@ export function flightSky() {
           col=mix(haze,lower,smoothstep(.002,.16,-d.y));
         }
         col+=vec3(.18,.14,.095)*pow(mu,32.)+vec3(.65,.51,.33)*smoothstep(.99965,.99993,mu);
-        gl_FragColor=vec4(col,1.);
+        gl_FragColor=vec4(surface.rgb+col*(1.-surface.a),1.);
       }`,
   });
-  const dome = new T.Mesh(new T.SphereGeometry(1, 36, 24), material);
+  const dome = new T.Mesh(new T.BoxGeometry(2, 2, 2), material);
   dome.frustumCulled = false;
   dome.renderOrder = 100;
   return {
     dome,
-    advance(seconds: number) {
+    advance(seconds: number, fast: boolean) {
+      quick.value = fast;
       drift.value += seconds * 65;
     },
   };

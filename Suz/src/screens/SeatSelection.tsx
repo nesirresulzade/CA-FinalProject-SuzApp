@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Btn, Card, C, s, T } from "../components/ui";
 import { Header } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
-import { positionName, seatFee } from "../model";
+import { positionName, seatFee, seatById } from "../model";
 
 import SeatMap from "../cabin/SeatMap";
 export function SeatSelection({
@@ -15,6 +15,8 @@ export function SeatSelection({
   seatStep,
   seat,
   setSeat,
+  hasSeat,
+  setHasSeat,
   fare,
   go,
   blocked,
@@ -35,27 +37,59 @@ export function SeatSelection({
       </T>
       <SeatMap
         reserved={assigned.slice(Math.floor(assigned.length / count) * count)}
-        selected={seat}
-        onSelect={setSeat}
+        selected={hasSeat ? seat : null}
+        initialRow={seat.row}
+        onSelect={(choice) => {
+          setSeat(choice);
+          setHasSeat(true);
+        }}
       />
-      <Card style={{ padding: 10, gap: 10 }}>
-        <View style={s.spread}>
-          <T size={19} bold>
-            {seat.id} — {positionName(seat)}
+      {!hasSeat ? (
+        <View style={{ paddingVertical: 18, gap: 10 }}>
+          <T center color={C.muted}>
+            {klass === "Ekonom"
+              ? "Baxış üçün 12A, 11A və ya 12B seçin."
+              : "Baxış üçün biznes sinfindən oturacaq seçin."}
           </T>
-          <T bold>{seatFee(seat, fare)} ₼</T>
+          <View style={s.row}>
+            {(klass === "Ekonom"
+              ? ["11A", "12A", "12B"]
+              : ["1A", "1B", "2A"]
+            ).map((id) => (
+              <View key={id} style={{ flex: 1 }}>
+                <Btn
+                  secondary
+                  onPress={() => {
+                    setSeat(seatById[id]);
+                    setHasSeat(true);
+                  }}
+                >
+                  {id}
+                </Btn>
+              </View>
+            ))}
+          </View>
         </View>
-        <Btn icon="cube" tone="#D4EBE5" onPress={() => go("cabin")}>
-          Oturacaqdan 3D baxış
-        </Btn>
-        <Btn disabled={blocked} onPress={pickSeat}>
-          {blocked
-            ? seat.cabin !== klass
-              ? klass + " sinfindən oturacaq seçin"
-              : "Oturacaq mövcud deyil"
-            : "Oturacağı təsdiqlə"}
-        </Btn>
-      </Card>
+      ) : (
+        <Card style={{ padding: 10, gap: 10 }}>
+          <View style={s.spread}>
+            <T size={19} bold>
+              {seat.id} — {positionName(seat)}
+            </T>
+            <T bold>{seatFee(seat, fare)} ₼</T>
+          </View>
+          <Btn icon="cube" tone="#D4EBE5" onPress={() => go("cabin")}>
+            Oturacaqdan 3D baxış
+          </Btn>
+          <Btn disabled={blocked} onPress={pickSeat}>
+            {blocked
+              ? seat.cabin !== klass
+                ? klass + " sinfindən oturacaq seçin"
+                : "Oturacaq mövcud deyil"
+              : "Oturacağı təsdiqlə"}
+          </Btn>
+        </Card>
+      )}
     </View>
   );
 }

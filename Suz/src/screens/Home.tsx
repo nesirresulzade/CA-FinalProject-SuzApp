@@ -20,7 +20,7 @@ export function Home({
   setRound,
   origin,
   dest,
-  setOrigin,
+  openRoute,
   setDest,
   date,
   returnDate,
@@ -78,7 +78,7 @@ export function Home({
             {["Tək yön", "Gediş-dönüş"].map((v, i) => (
               <Pressable
                 key={v}
-                onPress={() => setRound(!!i)}
+                onPress={() => (i ? openRoute("round") : setRound(false))}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: round === !!i }}
                 style={{ padding: 6 }}
@@ -101,10 +101,7 @@ export function Home({
             <Pressable
               accessibilityLabel="Marşrutu dəyiş"
               hitSlop={8}
-              onPress={() => {
-                setOrigin(dest);
-                setDest(origin);
-              }}
+              onPress={() => openRoute("reverse")}
             >
               <Icon name="swap" size={22} />
             </Pressable>

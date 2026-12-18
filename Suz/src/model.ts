@@ -65,6 +65,8 @@ export interface Ticket {
   time: string;
   total: number;
   returnDate?: string;
+  gate?: string;
+  direct?: boolean;
 }
 export function dateISO(offset: number) {
   const d = new Date();
@@ -94,3 +96,14 @@ export function dateLabel(iso: string, short = false) {
   const name = months[month - 1];
   return short ? day + " " + name.slice(0, 3) : day + " " + name + " " + year;
 }
+export function dayMonth(iso: string) {
+  return dateLabel(iso).slice(0, -5);
+}
+export function boardingTime(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return new Date(Date.UTC(2000, 0, 1, hour, minute - 40))
+    .toISOString()
+    .slice(11, 16);
+}
+export const stopLabel = (direct = true) =>
+  direct ? "Birbaşa" : "1 dayanacaq";

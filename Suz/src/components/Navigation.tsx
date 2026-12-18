@@ -63,6 +63,8 @@ export function SearchPicker({
   dest,
   setOrigin,
   setDest,
+  count,
+  klass,
   setCount,
   setKlass,
   dateDraft,
@@ -102,13 +104,14 @@ export function SearchPicker({
                 <T size={22} bold>
                   {picker
                     ? {
-                      origin: "Haradan",
-                      dest: "Haraya",
-                      date: "Uçuş tarixi",
-                      return: "Dönüş tarixi",
-                      count: "Sərnişin sayı",
-                      class: "Sinif",
-                    }[picker]
+                        origin: "Haradan",
+                        dest: "Haraya",
+                        date: "Uçuş tarixi",
+                        return: "Dönüş tarixi",
+                        party: "Sərnişin və sinif",
+                        count: "Sərnişin sayı",
+                        class: "Sinif",
+                      }[picker]
                     : ""}
                 </T>
                 <Pressable
@@ -135,6 +138,37 @@ export function SearchPicker({
                       {cities[c] + " · " + c}
                     </Btn>
                   ))}
+              {picker === "party" && (
+                <>
+                  <T color={C.muted}>Böyük sərnişinlər</T>
+                  <View style={s.row}>
+                    {[1, 2, 3, 4].map((n) => (
+                      <View key={n} style={{ flex: 1 }}>
+                        <Btn
+                          tone={n === count ? C.lime : C.paper}
+                          onPress={() => setCount(n)}
+                        >
+                          {String(n)}
+                        </Btn>
+                      </View>
+                    ))}
+                  </View>
+                  <T color={C.muted}>Sinif</T>
+                  <View style={s.row}>
+                    {["Ekonom", "Biznes"].map((k) => (
+                      <View key={k} style={{ flex: 1 }}>
+                        <Btn
+                          tone={k === klass ? C.lime : C.paper}
+                          onPress={() => setKlass(k)}
+                        >
+                          {k}
+                        </Btn>
+                      </View>
+                    ))}
+                  </View>
+                  <Btn onPress={() => setPicker("")}>Hazırdır</Btn>
+                </>
+              )}
               {picker === "count" &&
                 [1, 2, 3, 4].map((n) => (
                   <Btn

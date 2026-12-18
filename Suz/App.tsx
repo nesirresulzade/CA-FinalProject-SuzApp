@@ -10,6 +10,8 @@ import { Results, Details } from "./src/screens/Flights";
 import { Passenger, Payment } from "./src/screens/Checkout";
 import {
   BoardingPass,
+  PastPass,
+  SavePass,
   Trips,
   Profile,
   Notifications,
@@ -17,7 +19,12 @@ import {
 import { SeatSelection } from "./src/screens/SeatSelection";
 import CabinScreen from "./src/cabin/CabinScreen";
 import { seatFee } from "./src/model";
+import { RouteSearch, RouteSummary } from "./src/screens/Routes";
 const screens = {
+  route: RouteSearch,
+  routeSummary: RouteSummary,
+  pastPass: PastPass,
+  pdf: SavePass,
   intro: Onboarding,
   auth: Auth,
   home: Home,
@@ -68,7 +75,7 @@ function AppBody() {
           <SeatSelection {...journey} />
         ) : (
           <ScrollView
-            key={page}
+            key={page + (page === "passenger" ? journey.personIdx : "")}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={[

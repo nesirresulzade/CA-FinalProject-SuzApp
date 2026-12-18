@@ -32,8 +32,8 @@ export default function Viewer({ seat, focus, onStatus }: ViewerProps) {
       onMessage={(e) => {
         if (e.nativeEvent.data === "suz:ready") {
           send();
-          onStatus("ready");
         }
+        if (e.nativeEvent.data === "suz:shown:" + seat) onStatus("ready");
         if (e.nativeEvent.data === "suz:error") onStatus("error");
       }}
       style={{ flex: 1, backgroundColor: "#102f38" }}

@@ -2,8 +2,14 @@ import React, { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Viewer from "./Viewer";
-import { Seat, seats, positionName } from "../model";
+import { Seat, seats, seatById, positionName } from "../model";
 import { Btn, C, T, s } from "../components/ui";
+// Keep the three featured views a single tap apart. Other seats follow cabin order.
+const featured: Record<string, [string, string]> = {
+  "12A": ["11A", "12B"],
+  "11A": ["12A", "12B"],
+  "12B": ["11A", "12A"],
+};
 export default function CabinScreen({
   seat,
   price,
@@ -27,13 +33,17 @@ export default function CabinScreen({
   const windowView =
     focus === "window" || (focus === "default" && "AF".includes(seat.letter));
   function switchSeat(dest: Seat) {
+    setStatus("loading");
     setFocus("default");
     setSeat(dest);
   }
   const inset = useSafeAreaInsets(),
     idx = seats.findIndex((v) => v.id === seat.id),
-    prev = seats[(idx + seats.length - 1) % seats.length],
-    next = seats[(idx + 1) % seats.length];
+    pair = featured[seat.id],
+    prev = pair
+      ? seatById[pair[0]]
+      : seats[(idx + seats.length - 1) % seats.length],
+    next = pair ? seatById[pair[1]] : seats[(idx + 1) % seats.length];
   return (
     <View style={{ flex: 1, backgroundColor: C.ink }}>
       <Viewer key={retry} seat={seat.id} focus={focus} onStatus={setStatus} />
@@ -93,6 +103,7 @@ export default function CabinScreen({
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
+            disabled={status !== "ready"}
             onPress={() => setFocus(windowView ? "front" : "window")}
             style={{
               alignSelf: "center",
@@ -116,17 +127,25 @@ export default function CabinScreen({
           >
             <View style={s.row}>
               <View style={{ flex: 1 }}>
-                <Btn secondary onPress={() => switchSeat(prev)}>
+                <Btn
+                  secondary
+                  disabled={status !== "ready"}
+                  onPress={() => switchSeat(prev)}
+                >
                   {"← " + prev.id}
                 </Btn>
               </View>
               <View style={{ flex: 1 }}>
-                <Btn secondary onPress={() => switchSeat(next)}>
+                <Btn
+                  secondary
+                  disabled={status !== "ready"}
+                  onPress={() => switchSeat(next)}
+                >
                   {next.id + " →"}
                 </Btn>
               </View>
             </View>
-            <Btn disabled={unavailable} onPress={confirm}>
+            <Btn disabled={unavailable || status !== "ready"} onPress={confirm}>
               {unavailable
                 ? "Oturacaq mövcud deyil"
                 : seat.id +

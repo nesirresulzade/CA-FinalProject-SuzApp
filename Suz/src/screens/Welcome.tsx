@@ -28,7 +28,7 @@ const intro = [
     body: "Marşrutu və tarixi seç, uçuşları müqayisə et.",
   },
   {
-    title: "Kabin baxışı",
+    title: "Kabinə baxış",
     art: "window",
     headline: "12A",
     caption: "EKONOM / PƏNCƏRƏ",
@@ -172,6 +172,7 @@ export function Auth({
               setMessage("Məlumatları yoxla. Şifrə ən azı 6 simvol olmalıdır.");
               return;
             }
+            if (!register) setRegName("");
             setDisplay(
               register ? regName.trim().split(" ")[0] : email.split("@")[0],
             );

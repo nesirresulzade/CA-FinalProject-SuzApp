@@ -12,8 +12,8 @@ export default function Viewer({ seat, focus, onStatus }: ViewerProps) {
       if (e.source !== ref.current?.contentWindow) return;
       if (e.data === "suz:ready") {
         send();
-        onStatus("ready");
       }
+      if (e.data === "suz:shown:" + seat) onStatus("ready");
       if (e.data === "suz:error") onStatus("error");
     };
     window.addEventListener("message", handler);

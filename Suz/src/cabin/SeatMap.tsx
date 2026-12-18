@@ -16,10 +16,12 @@ const end = rowY(24) + 155;
 export default function SeatMap({
   reserved,
   selected,
+  initialRow,
   onSelect,
 }: {
   reserved: string[];
-  selected: Seat;
+  selected: Seat | null;
+  initialRow: number;
   onSelect: (s: Seat) => void;
 }) {
   const { width } = useWindowDimensions();
@@ -32,7 +34,7 @@ export default function SeatMap({
   useEffect(() => {
     if (zoom)
       scroll.current?.scrollTo({
-        y: Math.max(0, rowY(selected.row) * scale - height / 2),
+        y: Math.max(0, rowY(initialRow) * scale - height / 2),
         animated: false,
       });
   }, [reserved.length, zoom, scale, height]);
@@ -214,7 +216,7 @@ export default function SeatMap({
                   height={25}
                   rx={6}
                   fill={
-                    seat.id === selected.id
+                    seat.id === selected?.id
                       ? C.lime
                       : seat.busy || reserved.includes(seat.id)
                         ? "#a8b4b4"
