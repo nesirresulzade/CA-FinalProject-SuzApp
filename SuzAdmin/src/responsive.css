@@ -1,0 +1,226 @@
+@media (max-width: 1240px) {
+  :root {
+    --side: 212px;
+    --space: 16px;
+  }
+  .main .content {
+    padding-inline: 24px;
+  }
+  .topbar {
+    padding-inline: 24px;
+  }
+  .stat {
+    padding-inline: 15px;
+  }
+  .sidebar {
+    padding-inline: 10px;
+  }
+  .charts {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .next-flight img {
+    right: -20px;
+  }
+  .stat-top {
+    font-size: 12px;
+  }
+  .next-flight {
+    padding: 23px;
+  }
+  .stat-top svg {
+    width: 16px;
+  }
+  .split {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 1060px) {
+  .stats:not(.three),
+  .permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .charts,
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .next-flight img {
+    right: 0;
+    height: 117%;
+    top: -8%;
+  }
+  .next-flight {
+    height: 240px;
+  }
+  .next-flight h2 {
+    margin-top: 18px;
+  }
+  .next-flight strong {
+    bottom: 20px;
+  }
+  .stats.three {
+    gap: 10px;
+  }
+  .stat strong {
+    font-size: 27px;
+  }
+}
+@media (max-width: 830px) {
+  :root {
+    --side: 0px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .sidebar.open {
+    display: flex;
+    width: 244px;
+    padding-inline: 16px;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #09222b75;
+    z-index: 3;
+  }
+  .mobile {
+    display: flex;
+  }
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .login aside {
+    display: none;
+  }
+  .topbar {
+    min-height: 60px;
+  }
+  .login main {
+    padding: 22px;
+  }
+  .heading h1 {
+    font-size: 28px;
+  }
+  .content {
+    padding-top: 22px;
+  }
+  .topbar > div:first-child span,
+  .topbar i {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  :root {
+    --space: 14px;
+  }
+  .main .content,
+  .topbar {
+    padding-inline: 14px;
+  }
+  .topbar {
+    font-size: 12px;
+  }
+  .topbar > div {
+    gap: 5px;
+  }
+  .card {
+    padding: 18px;
+  }
+  .table-card {
+    padding: 0 0 6px;
+  }
+  .table-card header {
+    padding: 18px;
+  }
+  .stats,
+  .permissions {
+    gap: 10px;
+  }
+  .stats.three,
+  .permissions {
+    grid-template-columns: 1fr;
+  }
+  .stat {
+    padding: 14px 12px;
+  }
+  .stat-top svg {
+    display: none;
+  }
+  .stat p {
+    font-size: 11px;
+  }
+  .plot {
+    margin-left: 24px;
+  }
+  .bar-wrap small {
+    font-size: 9px;
+  }
+  .next-flight img {
+    height: 93%;
+    top: 3%;
+    right: -15px;
+  }
+  .next-flight:before {
+    background: linear-gradient(90deg, var(--ink) 44%, transparent 73%);
+  }
+  .next-flight h2 {
+    font-size: 24px;
+  }
+  .next-flight span {
+    font-size: 12px;
+  }
+  .heading p {
+    font-size: 13px;
+  }
+  .filters,
+  .cabin header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .search {
+    max-width: none;
+  }
+  .flight-table td,
+  th,
+  td {
+    padding-inline: 15px;
+  }
+  .legend {
+    gap: 12px;
+  }
+  .airports {
+    gap: 14px;
+  }
+  .airports strong {
+    font-size: 33px;
+  }
+  .ticket-grid .pass {
+    padding: 20px;
+  }
+  .ticket-grid .facts,
+  .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fact label {
+    font-size: 10px;
+  }
+  .line {
+    font-size: 13px;
+  }
+  .top-route {
+    font-size: 12px;
+  }
+  .account .avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
