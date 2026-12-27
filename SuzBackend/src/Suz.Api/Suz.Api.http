@@ -1,0 +1,13 @@
+@host = http://localhost:5001
+
+### 200 Healthy
+GET {{host}}/health/live
+
+### 200 GYD, IST, TBS, ESB
+GET {{host}}/api/v1/airports
+
+### 200 IST
+GET {{host}}/api/v1/airports?q=istanbul&limit=1
+
+### 400 ProblemDetails
+GET {{host}}/api/v1/airports?limit=101

@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using Suz.Application.Flights;
+using Suz.Infrastructure.Flights;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddSingleton<IAirportCatalog, InMemoryAirportCatalog>();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
