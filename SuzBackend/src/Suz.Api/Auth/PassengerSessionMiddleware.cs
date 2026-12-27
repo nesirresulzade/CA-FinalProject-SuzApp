@@ -20,7 +20,7 @@ internal sealed class PassengerSessionMiddleware(RequestDelegate next)
         if (bearer.Succeeded)
         {
             var user = await signIn.ValidateSecurityStampAsync(bearer.Principal);
-            if (user is not { IsActive: true, AccountKind: AccountKind.Passenger })
+            if (user?.CanSignInAsPassenger() != true)
             {
                 await context.ChallengeAsync(IdentityConstants.BearerScheme);
                 return;

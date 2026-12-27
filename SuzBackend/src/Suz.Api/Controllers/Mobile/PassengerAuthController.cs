@@ -31,8 +31,13 @@ public sealed class PassengerAuthController(
     [EnableRateLimiting(PassengerAuthentication.CredentialsPolicy)]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
-        var (user, result) = await users.RegisterPassengerAsync(
-            request.DisplayName, request.Email, request.Password);
+        var user = new SuzUser
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = request.DisplayName.Trim(),
+            Email = request.Email
+        };
+        var result = await users.CreateAsync(user, request.Password);
         if (result.Succeeded)
             return Created("/api/v1/me", new RegisteredPassenger(user.Id, user.DisplayName, user.Email!));
 
@@ -60,7 +65,7 @@ public sealed class PassengerAuthController(
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var user = await users.FindByEmailAsync(request.Email);
-        if (user is not { IsActive: true, AccountKind: AccountKind.Passenger, TwoFactorEnabled: false })
+        if (user?.CanSignInAsPassenger() != true)
             return Unauthorized();
 
         var result = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
@@ -89,7 +94,7 @@ public sealed class PassengerAuthController(
             return Unauthorized();
 
         var user = await signIn.ValidateSecurityStampAsync(ticket.Principal);
-        if (user is not { IsActive: true, AccountKind: AccountKind.Passenger })
+        if (user?.CanSignInAsPassenger() != true)
             return Unauthorized();
 
         return await IssueTokens(user);

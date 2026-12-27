@@ -2,11 +2,11 @@
 
 Mobil tətbiq və admin paneli üçün ASP.NET Core Web API. Həlli Visual Studio-da `Suz.slnx` faylından açmaq olar.
 
-## İlk migration
+## Verilənlər bazasının qurulması
 
 `SuzDbContext` lokal `localhost\SQLEXPRESS` instansiyasında `SuzFlightsDev` bazasına Windows hesabı ilə qoşulur. `TrustServerCertificate=True` yalnız lokal inkişaf üçündür. API işə düşəndə bazanı avtomatik yaratmır və migration tətbiq etmir.
 
-`InitialCreate` artıq repodadır. Yeni lokal baza üçün Visual Studio-da **Package Manager Console** pəncərəsində mövcud migration-u tətbiq et.
+Visual Studio-da **Package Manager Console** pəncərəsindən repodakı migration-ları tətbiq et. EF Core yalnız bazada tətbiq edilməmiş dəyişiklikləri icra edir.
 
 ```powershell
 Update-Database -Project Suz.Infrastructure -StartupProject Suz.Api -Context SuzDbContext
@@ -20,7 +20,7 @@ Windows-da `SuzBackend` qovluğunda PowerShell aç. `ef.cmd` mövcud NuGet paket
 .\ef.cmd migrations list --no-connect
 ```
 
-Siyahıda `InitialCreate` göründükdə lokal bazanı yeniləmək üçün aşağıdakı əmri işlət.
+Siyahıda `InitialCreate` və `SimplifyUserIdentity` görünməlidir. Lokal bazanı yeniləmək üçün aşağıdakı əmri işlət.
 
 ```powershell
 .\ef.cmd database update
@@ -70,6 +70,14 @@ Sorğu gövdəsi JSON formatındadır. Qorunan sorğular üçün `Authorization:
 Access token 15 dəqiqə, refresh token 7 gün qüvvədədir. Çıxışdan sonra əvvəlki tokenlərlə profil və yeniləmə sorğuları 401 qaytarır. Dil hələlik `az` kimi qaytarılır.
 
 Qeydiyyat üçün ASP.NET Core Identity-nin standart parol qaydaları tətbiq edilir. Ən azı 6 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol tələb olunur. Təkrar e-poçt 409 qaytarır. Bir IP ünvanından giriş və qeydiyyat üçün birlikdə dəqiqədə 15 sorğu qəbul olunur.
+
+### E-poçt və hesabın saxlanması
+
+`Email` istifadəçinin daxil etdiyi ünvanı saxlayır. `NormalizedEmail` üzrə unikal indeks eyni ünvanın fərqli hərf registri ilə təkrar qeydiyyatını bloklayır. Identity istifadəçi adı ilə axtarış etdikdə `SuzUserStore` həmin indeksi istifadə edir. `UserName` və `NormalizedUserName` üçün ayrıca SQL sütunu yoxdur.
+
+`ConcurrencyStamp` eyni hesabın paralel redaktəsini yoxlayır. `SecurityStamp` dəyişdikdə köhnə sessiyalar qüvvədən düşür.
+
+`SimplifyUserIdentity` ayrıca istifadəçi adı və ya telefon məlumatı saxlayan köhnə bazada məlumat itkisinə yol verməmək üçün dayanır. Geri qaytarıldıqda istifadəçi adlarını e-poçt sütunlarından bərpa edir.
 
 ## Hazırkı mərhələ
 
