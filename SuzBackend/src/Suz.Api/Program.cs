@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Suz.Api.Auth;
+using Suz.Api.Documentation;
 using Suz.Api.Health;
 using Suz.Application.Flights;
 using Suz.Infrastructure.Flights;
@@ -8,7 +9,7 @@ using Suz.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(SuzOpenApi.Configure);
 builder.Services.AddDbContext<SuzDbContext>();
 builder.Services.AddPassengerAuthentication();
 builder.Services.AddScoped<IAirportCatalog, AirportCatalog>();
@@ -36,9 +37,22 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("sql");
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "Süz API | Swagger UI";
+        options.SwaggerEndpoint("/openapi/v1.json", "Süz API v1");
+        options.DisplayRequestDuration();
+        options.EnableDeepLinking();
+        options.DefaultModelsExpandDepth(-1);
+    });
+    app.MapGet("/", () => Results.Redirect("/swagger/")).ExcludeFromDescription();
+}
 else
+{
     app.UseHttpsRedirection();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
