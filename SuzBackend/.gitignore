@@ -4,6 +4,7 @@ obj/
 .idea/
 *.user
 *.suo
+*.csproj.Backup.tmp
 TestResults/
 *.mdf
 *.ldf

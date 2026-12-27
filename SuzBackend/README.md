@@ -37,6 +37,17 @@ dotnet run --project src/Suz.Api --launch-profile http
 
 Sorğuları [Suz.Api.http](src/Suz.Api/Suz.Api.http) faylından göndərmək olar. HTTPS profili lokal sertifikatla `https://localhost:7001` ünvanını da açır.
 
+## Swagger UI ilə sınaq
+
+Visual Studio-da `Suz.Api` layihəsini başlanğıc layihəsi seç və **Ctrl+F5** bas. Development mühitində Swagger UI avtomatik açılır. Terminaldan başladıqda [HTTP](http://localhost:5001/swagger/) və ya [HTTPS](https://localhost:7001/swagger/) keçidini seç.
+
+1. `GET /api/v1/airports` daxilində **Try it out** seç, `q` sahəsinə `GYD` yaz və **Execute** bas. Cavabda Bakı görünməlidir.
+2. Sınaq hesabı üçün `POST /api/v1/auth/register` sorğusunda unikal e-poçt ünvanı istifadə et. Bu əməliyyat lokal bazaya hesab yazır.
+3. `POST /api/v1/auth/login` sorğusuna eyni məlumatları daxil et. Cavabdakı `accessToken` dəyərini **Authorize** pəncərəsinə dırnaqsız və `Bearer` prefiksi olmadan yapışdır.
+4. `GET /api/v1/me` ilə profili aç. `POST /api/v1/auth/logout` sorğusundan sonra həmin tokenlə profil sorğusu 401 qaytarmalıdır.
+
+## Xidmətin yoxlanması
+
 | Sorğu | Nəticə |
 |---|---|
 | `GET http://localhost:5001/health/live` | API işləyirsə `Healthy` qaytarır. SQL bağlantısını yoxlamır. |
