@@ -12,8 +12,11 @@ internal static class PassengerAuthentication
     public static void AddPassengerAuthentication(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
-        services.AddIdentityCore<SuzUser>(options => options.User.RequireUniqueEmail = true)
+
+        // Identity already checks the unique login name, which is the email.
+        services.AddIdentityCore<SuzUser>()
             .AddRoles<IdentityRole<Guid>>()
+            .AddUserStore<SuzUserStore>()
             .AddEntityFrameworkStores<SuzDbContext>()
             .AddSignInManager();
 
