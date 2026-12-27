@@ -1,14 +1,12 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Suz.Domain.Flights;
 using Suz.Infrastructure.Identity;
 
 namespace Suz.Infrastructure.Persistence;
 
-public sealed class SuzDbContext(DbContextOptions<SuzDbContext> options)
-    : IdentityDbContext<SuzUser, IdentityRole<Guid>, Guid>(options)
+public sealed class SuzDbContext(DbContextOptions<SuzDbContext> options) : DbContext(options)
 {
+    public DbSet<SuzUser> Users => Set<SuzUser>();
     public DbSet<Airport> Airports => Set<Airport>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -22,8 +20,6 @@ public sealed class SuzDbContext(DbContextOptions<SuzDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(builder);
-        builder.HasDefaultSchema("auth");
         builder.ApplyConfigurationsFromAssembly(typeof(SuzDbContext).Assembly);
     }
 }

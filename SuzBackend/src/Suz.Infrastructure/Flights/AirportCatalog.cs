@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Suz.Application.Flights;
 using Suz.Infrastructure.Persistence;
@@ -7,22 +6,24 @@ namespace Suz.Infrastructure.Flights;
 
 public sealed class AirportCatalog(SuzDbContext db) : IAirportCatalog
 {
-    private static readonly CompareInfo Azerbaijani = CultureInfo.GetCultureInfo("az-Latn-AZ").CompareInfo;
+    private const string Azerbaijani = "Azeri_Latin_100_CI_AS";
 
     public async Task<IReadOnlyList<AirportDto>> SearchAsync(
         string query, int limit, CancellationToken cancellationToken)
     {
-        // Match the small catalog with Azerbaijani casing regardless of SQL Server collation.
-        return await db.Airports.AsNoTracking()
-            .Where(airport => airport.Active)
+        var airports = db.Airports.Where(airport => airport.Active);
+        if (query.Length > 0)
+        {
+            airports = airports.Where(airport =>
+                airport.Code.Contains(query) ||
+                EF.Functions.Collate(airport.City, Azerbaijani).Contains(query) ||
+                EF.Functions.Collate(airport.Name, Azerbaijani).Contains(query));
+        }
+
+        return await airports
             .OrderBy(airport => airport.Id)
-            .Select(airport => new AirportDto(airport.Code, airport.City, airport.Name, airport.TimeZoneId))
-            .AsAsyncEnumerable()
-            .Where(airport => query.Length == 0
-                || airport.Code.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || Azerbaijani.IndexOf(airport.City, query, CompareOptions.IgnoreCase) >= 0
-                || Azerbaijani.IndexOf(airport.Name, query, CompareOptions.IgnoreCase) >= 0)
             .Take(limit)
+            .Select(airport => new AirportDto(airport.Code, airport.City, airport.Name, airport.TimeZoneId))
             .ToArrayAsync(cancellationToken);
     }
 }
