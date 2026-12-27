@@ -3,6 +3,12 @@
 ### 200 Healthy
 GET {{host}}/health/live
 
+### 200 after the database is created
+GET {{host}}/health/ready
+
+### OpenAPI (Development)
+GET {{host}}/openapi/v1.json
+
 ### 200 GYD, IST, TBS, ESB
 GET {{host}}/api/v1/airports
 
