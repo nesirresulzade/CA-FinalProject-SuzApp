@@ -20,11 +20,25 @@ Windows-da `SuzBackend` qovluğunda PowerShell aç. `ef.cmd` mövcud NuGet paket
 .\ef.cmd migrations list --no-connect
 ```
 
-Siyahıda `InitialCreate` və `SimplifyUserIdentity` görünməlidir. Lokal bazanı yeniləmək üçün aşağıdakı əmri işlət.
+Lokal bazanı son migration-a qədər yenilə.
 
 ```powershell
 .\ef.cmd database update
 ```
+
+## Verilənlər modeli
+
+| Cədvəl | Təyinatı |
+|---|---|
+| `auth.AspNetUsers` | Hesab, giriş məlumatları, aktivlik, sessiya və bloklama vəziyyəti |
+| `auth.AspNetRoles` | Əməkdaş rolları və onların unikal adları |
+| `auth.AspNetUserRoles` | Əməkdaşa təyin edilmiş rollar. İstifadəçi və rol birlikdə əsas açarı təşkil edir. |
+| `cat.Airports` | Hava limanının unikal kodu, şəhəri, adı, saat qurşağı və aktivliyi |
+| `dbo.__EFMigrationsHistory` | EF Core-un tətbiq etdiyi migration-ların tarixçəsi |
+
+Identity parolu, hesabın bloklanmasını və sessiyanın etibarlılığını idarə edir. `SuzPrincipalFactory` sessiya məlumatlarını hesabdan qurur və yalnız əməkdaş üçün rolları sorğulayır. İcazələr rollara əsaslanır.
+
+`KeepRoleBasedIdentity` yalnız boş olduqda dörd köməkçi cədvəli çıxarır. Hazırkı model xarici provayderlə girişi, ayrıca saxlanan istifadəçi və rol claim-lərini və SQL-də saxlanan provayder tokenlərini dəstəkləmir. Bu imkanları əlavə edərkən uyğun cədvəl və Identity konfiqurasiyasını da əlavə et.
 
 ## Lokal işə salma
 

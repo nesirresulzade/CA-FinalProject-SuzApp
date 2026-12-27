@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Suz.Infrastructure.Identity;
 using Suz.Infrastructure.Persistence;
 
@@ -17,7 +18,8 @@ internal static class PassengerAuthentication
         services.AddIdentityCore<SuzUser>()
             .AddRoles<IdentityRole<Guid>>()
             .AddUserStore<SuzUserStore>()
-            .AddEntityFrameworkStores<SuzDbContext>()
+            .AddRoleStore<RoleStore<IdentityRole<Guid>, SuzDbContext, Guid>>()
+            .AddClaimsPrincipalFactory<SuzPrincipalFactory>()
             .AddSignInManager();
 
         services.AddAuthentication(IdentityConstants.BearerScheme)
