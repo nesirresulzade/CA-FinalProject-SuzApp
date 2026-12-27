@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+*.mdf
+*.ldf
+*.bak
+appsettings.Local.json
+.env
+.env.*
+!.env.example
