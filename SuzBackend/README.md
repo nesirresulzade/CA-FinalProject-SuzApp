@@ -18,6 +18,26 @@ Yaranan migration-da `auth` sxemində Identity cədvəllərini, `cat.Airports` c
 Update-Database -Project Suz.Infrastructure -StartupProject Suz.Api -Context SuzDbContext
 ```
 
+### Package Manager Console xəta verərsə
+
+Windows-da `SuzBackend` qovluğunda PowerShell aç. `ef.cmd` mövcud NuGet paketindəki EF Core Tools alətini işlədir. Əvvəlcə migration siyahısına bazaya qoşulmadan bax.
+
+```powershell
+.\ef.cmd migrations list --no-connect
+```
+
+Siyahı boşdursa, ilk migration-u yarat.
+
+```powershell
+.\ef.cmd migrations add InitialCreate -o Persistence/Migrations
+```
+
+Faylları yoxladıqdan sonra bazanı yenilə. Eyni migration-u hər iki üsulla yaratmağa ehtiyac yoxdur.
+
+```powershell
+.\ef.cmd database update
+```
+
 ## Lokal işə salma
 
 `SuzBackend` qovluğunda .NET 10 SDK ilə aşağıdakı əmrləri icra et.
