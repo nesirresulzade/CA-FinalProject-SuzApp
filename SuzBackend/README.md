@@ -6,13 +6,7 @@ Mobil tətbiq və admin paneli üçün ASP.NET Core Web API. Həlli Visual Studi
 
 `SuzDbContext` lokal `localhost\SQLEXPRESS` instansiyasında `SuzFlightsDev` bazasına Windows hesabı ilə qoşulur. `TrustServerCertificate=True` yalnız lokal inkişaf üçündür. API işə düşəndə bazanı avtomatik yaratmır və migration tətbiq etmir.
 
-İlk migration faylları hələ yaradılmayıbsa, Visual Studio-da **Package Manager Console** pəncərəsində bu əmri bir dəfə işlət.
-
-```powershell
-Add-Migration InitialCreate -Project Suz.Infrastructure -StartupProject Suz.Api -Context SuzDbContext -OutputDir Persistence/Migrations
-```
-
-Yaranan migration-da `auth` sxemində Identity cədvəllərini, `cat.Airports` cədvəlini və dörd hava limanının ilkin qeydlərini yoxla. Sonra lokal bazanı yenilə.
+`InitialCreate` artıq repodadır. Yeni lokal baza üçün Visual Studio-da **Package Manager Console** pəncərəsində mövcud migration-u tətbiq et.
 
 ```powershell
 Update-Database -Project Suz.Infrastructure -StartupProject Suz.Api -Context SuzDbContext
@@ -26,13 +20,7 @@ Windows-da `SuzBackend` qovluğunda PowerShell aç. `ef.cmd` mövcud NuGet paket
 .\ef.cmd migrations list --no-connect
 ```
 
-Siyahı boşdursa, ilk migration-u yarat.
-
-```powershell
-.\ef.cmd migrations add InitialCreate -o Persistence/Migrations
-```
-
-Faylları yoxladıqdan sonra bazanı yenilə. Eyni migration-u hər iki üsulla yaratmağa ehtiyac yoxdur.
+Siyahıda `InitialCreate` göründükdə lokal bazanı yeniləmək üçün aşağıdakı əmri işlət.
 
 ```powershell
 .\ef.cmd database update
@@ -56,8 +44,24 @@ Sorğuları [Suz.Api.http](src/Suz.Api/Suz.Api.http) faylından göndərmək ola
 | `GET http://localhost:5001/openapi/v1.json` | Development mühitində OpenAPI sənədini qaytarır. |
 | `GET http://localhost:5001/api/v1/airports?q=istanbul&limit=1` | Koda, şəhərə və ya hava limanının adına görə axtarır. Standart limit 20, qəbul edilən aralıq 1–100-dür. |
 
+## Sərnişin hesabı
+
+Sorğu gövdəsi JSON formatındadır. Qorunan sorğular üçün `Authorization: Bearer <accessToken>` başlığını göndər. Giriş, qeydiyyat və token yeniləmə zamanı bu başlığa ehtiyac yoxdur.
+
+| Sorğu | Giriş | Uğurlu cavab |
+|---|---|---|
+| `POST /api/v1/auth/register` | `displayName`, `email`, `password` | 201 və rol verilməmiş sərnişinin profili |
+| `POST /api/v1/auth/login` | `email`, `password` | 200 və token cütü |
+| `GET /api/v1/me` | Access token | 200 və cari hesabın profili |
+| `POST /api/v1/auth/refresh` | `refreshToken` | 200 və yeni token cütü |
+| `POST /api/v1/auth/logout` | Access token | 204 və hesabın bütün sessiyalarının ləğvi |
+
+Access token 15 dəqiqə, refresh token 7 gün qüvvədədir. Çıxışdan sonra əvvəlki tokenlərlə profil və yeniləmə sorğuları 401 qaytarır. Dil hələlik `az` kimi qaytarılır.
+
+Qeydiyyat üçün ASP.NET Core Identity-nin standart parol qaydaları tətbiq edilir. Ən azı 6 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol tələb olunur. Təkrar e-poçt 409 qaytarır. Bir IP ünvanından giriş və qeydiyyat üçün birlikdə dəqiqədə 15 sorğu qəbul olunur.
+
 ## Hazırkı mərhələ
 
-Hava limanlarının axtarışı `cat.Airports` cədvəlindən aktiv qeydləri oxuyur. İlk migration tətbiq ediləndən sonra GYD, IST, TBS və ESB kodları görünməlidir. Identity istifadəçi və rol modeli hazırdır. Qeydiyyat və giriş endpoint-ləri hələ əlavə edilməyib.
+Hava limanlarının axtarışı `cat.Airports` cədvəlindən aktiv qeydləri oxuyur. İlk migration tətbiq ediləndən sonra GYD, IST, TBS və ESB kodları görünməlidir.
 
 `Suz.Domain` daxilində SUZ-144 kabin planı və bir sərnişinin bir istiqamət üzrə Light, Standard və Flex qiymət hesabı var. Yer mövcudluğu və rezervasiya ayrıca reys üzrə idarə olunacaq.
