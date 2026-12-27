@@ -1,11 +1,20 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Identity;
+using Suz.Api.Health;
 using Suz.Application.Flights;
 using Suz.Infrastructure.Flights;
+using Suz.Infrastructure.Identity;
+using Suz.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddSingleton<IAirportCatalog, InMemoryAirportCatalog>();
+builder.Services.AddOpenApi();
+builder.Services.AddDbContext<SuzDbContext>();
+builder.Services.AddIdentityCore<SuzUser>(options => options.User.RequireUniqueEmail = true)
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<SuzDbContext>();
+builder.Services.AddScoped<IAirportCatalog, AirportCatalog>();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -21,13 +30,17 @@ builder.Services.AddProblemDetails(options =>
         });
     };
 });
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("sql");
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapControllers();
 
 app.Run();
