@@ -5,7 +5,7 @@ import { FlightLine, Glyph } from "../../shared/ui/Scenery";
 import { feedback } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { routePrice } from "./mockFlights";
+import { routePrice } from "../../api/flights/mockFlights";
 import { stopLabel, cities, dateISO, dateLabel } from "../../shared/model";
 
 export function Results({

@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccessNavigator } from "./src/app/AccessNavigator";
 import { JourneyNavigator } from "./src/app/JourneyNavigator";
-import { signOut, type Session } from "./src/features/auth/api";
+import { signOut } from "./src/api/logout/logout";
+import type { Session } from "./src/features/auth/session";
 export default function App() {
   const [session, enter] = useState<Session | null>(null);
   const [initial, start] = useState<"splash" | "auth">("splash");

@@ -1,9 +1,10 @@
-import { validDate } from "../flights/mockFlights";
+import { validDate } from "../../shared/dates";
+import { acceptsDemoCard } from "../../api/checkout/mockPayment";
 import { dateISO } from "../../shared/model";
 import { useState } from "react";
 
 import { fareFee, seatById, seatFee, Ticket } from "../../shared/model";
-import { type Person } from "../flights/mockFlights";
+import { type Person } from "../../api/checkout/mockPayment";
 import type { useFlightSearch } from "../flights/useFlightSearch";
 export function useCheckout(
   {
@@ -57,11 +58,7 @@ export function useCheckout(
     total = baseCost + seatCost + tax;
   const book = async () => {
     if (busy) return;
-    if (
-      card.replace(/\s/g, "") !== "4242424242424242" ||
-      expiry !== "12/30" ||
-      cvv !== "123"
-    ) {
+    if (!acceptsDemoCard(card, expiry, cvv)) {
       setMessage("Demo kartı istifadə edin: 4242 4242 4242 4242, 12/30, 123.");
       return;
     }

@@ -4,7 +4,7 @@ import { RouteCard, Header } from "../../shared/ui/FlightUI";
 import { C, Card, s, T, Tile } from "../../shared/ui/ui";
 import { cities, dateLabel, dayMonth } from "../../shared/model";
 import type { Journey } from "../../app/useJourney";
-import { routeFlights } from "./mockFlights";
+import { routeFlights } from "../../api/flights/mockFlights";
 
 export function RouteSearch({
   back,

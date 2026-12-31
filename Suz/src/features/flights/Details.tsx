@@ -5,7 +5,7 @@ import { Glyph } from "../../shared/ui/Scenery";
 
 import { Header, RouteCard } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { airports } from "./mockFlights";
+import { airports } from "../../api/airports/mockAirports";
 import { stopLabel, dateLabel, fares, fareFee } from "../../shared/model";
 
 export function Details({

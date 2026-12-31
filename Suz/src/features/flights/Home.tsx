@@ -6,7 +6,7 @@ import { Sky, Brand, Glyph, City } from "../../shared/ui/Scenery";
 
 import type { Journey } from "../../app/useJourney";
 import { cities, dateLabel, dayMonth } from "../../shared/model";
-import { destinationPrice } from "./mockFlights";
+import { destinationPrice } from "../../api/flights/mockFlights";
 
 export function Home({
   display,

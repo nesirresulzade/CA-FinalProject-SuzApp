@@ -6,7 +6,7 @@ Sərnişin üçün React Native və TypeScript tətbiqi. Expo Android, iOS və v
 
 - `App.tsx` ekran keçidlərini, təhlükəsiz ekran sahəsini və alt menyunu birləşdirir.
 - `src/app` giriş və sifariş naviqasiyasını, sabit düymələri və ekran keçidlərini idarə edir.
-- `src/features` daxilində auth, flights, cabin, checkout, trips və profile modulları var. Giriş API-si auth/api.ts, nümunə reyslər flights/mockFlights.ts daxilindədir.
+- `src/features` daxilində auth, flights, cabin, checkout, trips və profile modulları var. Sorğular `src/api` daxilində səhifələrə görə ayrılıb. `core/client.ts` ünvan və şəbəkə xətalarını idarə edir. `login`, `register`, `profile` və `logout` real API-yə müraciət edir. `flights`, `airports` və `checkout` nümunə məlumatlardan istifadə edir. `trips` biletləri cihazda saxlayır.
 - `src/shared` ortaq UI və model üçündür.
 - `assets/icons` və `assets/illustrations` tətbiqin lokal SVG mənbələridir. Onları dəyişdikdən sonra `npm run art` işlədin. `src/generated` quraşdırma zamanı avtomatik yaranır.
 

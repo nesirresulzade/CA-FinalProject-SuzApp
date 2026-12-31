@@ -1,4 +1,3 @@
-import { dateISO, type Ticket } from "../../shared/model";
 export const flights = [
   {
     code: "J2 075",
@@ -29,35 +28,6 @@ export const flights = [
   },
 ];
 export type Flight = (typeof flights)[number];
-export type Person = {
-  name: string;
-  surname: string;
-  dob: string;
-  gender: string;
-  doc: string;
-  email: string;
-  phone: string;
-};
-export const seed: Ticket = {
-  ref: "SUZ-DEMO",
-  name: "Aylin Əliyeva",
-  from: "GYD",
-  to: "IST",
-  date: dateISO(7),
-  seat: "12A",
-  flight: "J2 075",
-  time: "09:20",
-  total: 225,
-};
-export const validDate = (d: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(d) &&
-  !isNaN(Date.parse(d)) &&
-  new Date(d + "T12:00:00Z").toISOString().startsWith(d);
-export function shift(d: string, days: number) {
-  const date = new Date(d + "T12:00:00Z");
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 const prices: Record<string, number> = {
   GYD: 189,
   IST: 189,
@@ -65,13 +35,6 @@ const prices: Record<string, number> = {
   ESB: 215,
 };
 export const destinationPrice = (city: string) => prices[city] ?? 189;
-
-export const airports: Record<string, string> = {
-  GYD: "Heydər Əliyev",
-  IST: "İstanbul Hava Limanı",
-  TBS: "Tbilisi Hava Limanı",
-  ESB: "Esenboğa Hava Limanı",
-};
 
 // Demo fares use daily and weekly supplements. Keep each date's quote stable as the date strip moves.
 const supplements = [0, 8, 14, 6, 18, 12, 16];

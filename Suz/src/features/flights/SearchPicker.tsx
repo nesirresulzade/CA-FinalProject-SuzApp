@@ -1,4 +1,4 @@
-import { routePrice } from "./mockFlights";
+import { routePrice } from "../../api/flights/mockFlights";
 import React from "react";
 import {
   Modal,
@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Btn, Card, C, s, T } from "../../shared/ui/ui";
 import { Glyph, City } from "../../shared/ui/Scenery";
-import { airports } from "./mockFlights";
+import { airports } from "../../api/airports/mockAirports";
 import { cities, dateISO } from "../../shared/model";
 import { Calendar } from "./Calendar";
 import type { Journey } from "../../app/useJourney";

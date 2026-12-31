@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { dateISO, seatById, Ticket } from "../shared/model";
-import {
-  flights,
-  type Person,
-  validDate,
-  routeFlights,
-} from "../features/flights/mockFlights";
+import { flights, routeFlights } from "../api/flights/mockFlights";
 import {
   useFlightSearch,
   type Picker,
@@ -14,7 +9,9 @@ import {
 import { useSeatSelection } from "../features/cabin/useSeatSelection";
 import { useTrips } from "../features/trips/useTrips";
 import { useCheckout } from "../features/checkout/useCheckout";
-import type { Profile } from "../features/auth/api";
+import type { Profile } from "../api/profile/getProfile";
+import { validDate } from "../shared/dates";
+import type { Person } from "../api/checkout/mockPayment";
 export type Page =
   | "home"
   | "route"

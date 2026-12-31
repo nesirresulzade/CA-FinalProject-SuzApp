@@ -1,7 +1,11 @@
 import { useState } from "react";
 
 import { dateISO, Fare } from "../../shared/model";
-import { flights, type Flight, shift, routeFlights } from "./mockFlights";
+import {
+  flights,
+  type Flight,
+  routeFlights,
+} from "../../api/flights/mockFlights";
 export type Picker =
   | "party"
   | ""
@@ -11,6 +15,7 @@ export type Picker =
   | "count"
   | "origin"
   | "dest";
+import { shift } from "../../shared/dates";
 export function useFlightSearch() {
   const [origin, setOrigin] = useState("GYD"),
     [dest, setDest] = useState("IST"),

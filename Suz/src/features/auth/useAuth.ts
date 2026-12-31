@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { BackHandler } from "react-native";
-import { authenticate, type Session } from "./api";
+import { authenticate, type Session } from "./session";
 import { passwordChecks } from "./password";
 export function useAuth(
   initialPage: "splash" | "auth",

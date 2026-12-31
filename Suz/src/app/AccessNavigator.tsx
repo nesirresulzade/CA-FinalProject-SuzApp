@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Splash, Onboarding } from "../features/auth/Welcome";
 import { Auth } from "../features/auth/Auth";
 import { useAuth } from "../features/auth/useAuth";
-import type { Session } from "../features/auth/api";
+import type { Session } from "../features/auth/session";
 import { C, Btn } from "../shared/ui/ui";
 import { ActionBar } from "../shared/ui/ActionBar";
 import { usePageFade } from "./usePageFade";

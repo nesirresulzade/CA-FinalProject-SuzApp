@@ -18,7 +18,7 @@ import { seatFee } from "../shared/model";
 import { RouteSearch, RouteSummary } from "../features/flights/Routes";
 import { Profile, Notifications } from "../features/profile/Profile";
 import { usePageFade } from "./usePageFade";
-import type { Profile as Identity } from "../features/auth/api";
+import type { Profile as Identity } from "../api/profile/getProfile";
 const screens: Record<
   Exclude<ReturnType<typeof useJourney>["page"], "map" | "cabin">,
   React.ComponentType<ReturnType<typeof useJourney>>

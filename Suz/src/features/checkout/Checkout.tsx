@@ -4,7 +4,7 @@ import { C, Field, T } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
 import { dayMonth } from "../../shared/model";
-import { type Person } from "../flights/mockFlights";
+import { type Person } from "../../api/checkout/mockPayment";
 
 function formatBirthday(text: string) {
   return text
