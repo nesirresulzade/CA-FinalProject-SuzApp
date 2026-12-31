@@ -1,10 +1,10 @@
 import React from "react";
 import { View } from "react-native";
-import { Btn, Card, C, Field, s, T } from "../components/ui";
-import { Header, Notice } from "../components/FlightUI";
+import { Card, C, Field, s, T } from "../components/ui";
+import { Header } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
-import { dateISO, dayMonth } from "../model";
-import { demoPerson, validDate, type Person } from "../booking/data";
+import { dayMonth } from "../model";
+import { type Person } from "../booking/data";
 
 function formatBirthday(text: string) {
   return text
@@ -20,10 +20,7 @@ export function Passenger({
   assigned,
   people,
   setPeople,
-  setMessage,
-  message,
-  setPersonIdx,
-  go,
+
   flight,
   round,
   outbound,
@@ -32,68 +29,63 @@ export function Passenger({
   return (
     <>
       <Header back={back} title={"Sərnişin məlumatları"} />
-      <T color={C.muted}>
-        {round ? outbound.code : flight.code} · {dayMonth(date)} ·{" "}
-        {assigned[personIdx]} {count > 1 ? ` · ${personIdx + 1}/${count}` : ""}
-      </T>
-      {(Object.keys(demoPerson) as (keyof Person)[]).map((k, i) => (
-        <Field
-          keyboardType={
-            k === "dob"
-              ? "number-pad"
-              : k === "phone"
-                ? "phone-pad"
-                : k === "email"
-                  ? "email-address"
-                  : "default"
-          }
-          key={k}
-          placeholder={k === "dob" ? "GG.AA.İİİİ" : undefined}
-          label={
-            [
-              "Ad",
-              "Soyad",
-              "Doğum tarixi",
-              "Cins",
-              "Pasport / şəxsiyyət vəsiqəsi",
-              "E-poçt",
-              "Telefon",
-            ][i]
-          }
-          value={people[personIdx][k]}
-          onChangeText={(v) =>
-            setPeople((ps) =>
-              ps.map((p, j) =>
-                j === personIdx
-                  ? { ...p, [k]: k === "dob" ? formatBirthday(v) : v }
-                  : p,
-              ),
-            )
-          }
-        />
-      ))}
-      <Notice message={message} />
-      <Btn
-        onPress={() => {
-          const p = people[personIdx];
-          const birthday = p.dob.split(".").reverse().join("-");
-          if (
-            Object.values(p).some((v) => !v.trim()) ||
-            !validDate(birthday) ||
-            birthday > dateISO(0) ||
-            !/^.+@.+\..+$/.test(p.email) ||
-            p.phone.replace(/\D/g, "").length < 7
-          ) {
-            setMessage("Sərnişin məlumatlarını yoxlayın.");
-            return;
-          }
-          setMessage("");
-          if (personIdx + 1 < count) setPersonIdx(personIdx + 1);
-          else go("pay");
-        }}
-      >
-        {personIdx + 1 < count ? "Növbəti sərnişin" : "Ödənişə keç"}
-      </Btn>
+      <View style={{ borderRadius: 12, backgroundColor: C.pale, padding: 13 }}>
+        <T bold color={C.action}>
+          {round ? outbound.code : flight.code} · {dayMonth(date)} ·{" "}
+          {assigned[personIdx]}{" "}
+          {count > 1 ? ` · ${personIdx + 1}/${count}` : ""}
+        </T>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {(
+          [
+            "name",
+            "surname",
+            "dob",
+            "gender",
+            "doc",
+            "email",
+            "phone",
+          ] as (keyof Person)[]
+        ).map((k, i) => (
+          <View key={k} style={{ width: i < 4 ? "48%" : "100%", flexGrow: 1 }}>
+            <Field
+              keyboardType={
+                k === "dob"
+                  ? "number-pad"
+                  : k === "phone"
+                    ? "phone-pad"
+                    : k === "email"
+                      ? "email-address"
+                      : "default"
+              }
+              key={k}
+              placeholder={k === "dob" ? "GG.AA.İİİİ" : undefined}
+              label={
+                [
+                  "Ad",
+                  "Soyad",
+                  "Doğum tarixi",
+                  "Cins",
+                  "Pasport / şəxsiyyət vəsiqəsi",
+                  "E-poçt",
+                  "Telefon",
+                ][i]
+              }
+              value={people[personIdx][k]}
+              onChangeText={(v) =>
+                setPeople((ps) =>
+                  ps.map((p, j) =>
+                    j === personIdx
+                      ? { ...p, [k]: k === "dob" ? formatBirthday(v) : v }
+                      : p,
+                  ),
+                )
+              }
+            />
+          </View>
+        ))}
+      </View>
     </>
   );
 }
@@ -111,9 +103,6 @@ export function Payment({
   setExpiry,
   cvv,
   setCvv,
-  message,
-  busy,
-  book,
 }: Journey) {
   return (
     <>
@@ -123,7 +112,7 @@ export function Payment({
         style={{
           minHeight: 191,
           justifyContent: "space-between",
-          marginVertical: 14,
+          marginVertical: 4,
         }}
       >
         {[
@@ -132,11 +121,21 @@ export function Payment({
           ["Vergilər", tax],
           ["Yekun məbləğ", total],
         ].map(([k, v], i) => (
-          <View key={k} style={s.spread}>
+          <View
+            key={k}
+            style={[
+              s.spread,
+              i === 3 && {
+                paddingTop: 14,
+                borderTopWidth: 1,
+                borderColor: "#516480",
+              },
+            ]}
+          >
             <T color={i === 3 ? C.lime : "white"} bold={i === 3}>
               {k}
             </T>
-            <T color={i === 3 ? C.lime : "white"} bold>
+            <T size={i === 3 ? 23 : 16} color={i === 3 ? C.lime : "white"} bold>
               {v} ₼
             </T>
           </View>
@@ -176,10 +175,6 @@ export function Payment({
         Demo ödəniş • Nümunə kart məlumatları
       </T>
       <View style={{ flex: 1 }} />
-      <Notice message={message} />
-      <Btn disabled={busy} onPress={book}>
-        {busy ? "Saxlanılır…" : `Ödənişi təsdiqlə   ·   ${total} ₼`}
-      </Btn>
     </>
   );
 }

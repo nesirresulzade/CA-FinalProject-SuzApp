@@ -1,3 +1,4 @@
+import { routePrice } from "../booking/data";
 import React from "react";
 import {
   Modal,
@@ -8,6 +9,8 @@ import {
   Platform,
 } from "react-native";
 import { Btn, Card, C, NavIcon, s, T } from "./ui";
+import { Glyph, City } from "./Scenery";
+import { airports } from "../booking/data";
 import { cities, dateISO } from "../model";
 import { Calendar } from "./Calendar";
 import type { Journey, Page } from "../booking/useJourney";
@@ -16,12 +19,11 @@ export function BottomTabs({ page, root }: Journey) {
     <View
       style={{
         flexDirection: "row",
-        marginHorizontal: 16,
-        marginVertical: 8,
-        backgroundColor: "white",
-        borderRadius: 23,
-        padding: 4,
-        borderWidth: 1,
+        paddingHorizontal: 10,
+        paddingTop: 5,
+        paddingBottom: 6,
+        backgroundColor: C.white,
+        borderTopWidth: 1,
         borderColor: C.line,
       }}
     >
@@ -39,16 +41,12 @@ export function BottomTabs({ page, root }: Journey) {
             gap: 3,
           }}
         >
-          <View
-            style={{
-              width: 24,
-              height: 3,
-              borderRadius: 2,
-              backgroundColor: page === p ? "#7aa946" : "transparent",
-            }}
-          />
           <NavIcon index={i} active={page === p} />
-          <T size={12} bold={page === p}>
+          <T
+            size={12}
+            color={page === p ? C.action : C.muted}
+            bold={page === p}
+          >
             {["Ana səhifə", "Biletlərim", "Profil"][i]}
           </T>
         </Pressable>
@@ -85,7 +83,7 @@ export function SearchPicker({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#102f386b",
+          backgroundColor: "#04173d77",
           justifyContent: "flex-end",
         }}
       >
@@ -99,7 +97,24 @@ export function SearchPicker({
           }}
         >
           <ScrollView keyboardShouldPersistTaps="handled">
-            <Card style={{ padding: 22, paddingBottom: 36 }}>
+            <Card
+              style={{
+                padding: 21,
+                paddingBottom: ["date", "return"].includes(picker) ? 10 : 36,
+                borderRadius: 26,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
+              }}
+            >
+              <View
+                style={{
+                  alignSelf: "center",
+                  width: 42,
+                  height: 4,
+                  borderRadius: 3,
+                  backgroundColor: C.line,
+                }}
+              />
               <View style={s.spread}>
                 <T size={22} bold>
                   {picker
@@ -120,23 +135,56 @@ export function SearchPicker({
                   hitSlop={10}
                   onPress={() => setPicker("")}
                 >
-                  <T size={24}>×</T>
+                  <View style={s.back}>
+                    <Glyph name="close" color={C.ink} />
+                  </View>
                 </Pressable>
               </View>
               {["origin", "dest"].includes(picker) &&
                 Object.keys(cities)
                   .filter((c) => c !== (picker === "origin" ? dest : origin))
                   .map((c) => (
-                    <Btn
+                    <Pressable
+                      accessibilityRole="button"
                       key={c}
-                      secondary
+                      style={({ pressed }) => [
+                        s.row,
+                        {
+                          gap: 14,
+                          paddingVertical: 10,
+                          opacity: pressed ? 0.6 : 1,
+                        },
+                      ]}
                       onPress={() => {
                         (picker === "origin" ? setOrigin : setDest)(c);
                         setPicker("");
                       }}
                     >
-                      {cities[c] + " · " + c}
-                    </Btn>
+                      <View
+                        style={{
+                          width: 56,
+                          height: 56,
+                          borderRadius: 15,
+                          overflow: "hidden",
+                        }}
+                      >
+                        <City code={c} />
+                      </View>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <T size={17} bold>
+                          {cities[c]}
+                        </T>
+                        <T color={C.muted} size={13}>
+                          {airports[c]}
+                        </T>
+                      </View>
+                      <T bold color={C.action}>
+                        {c}
+                      </T>
+                      {(picker === "origin" ? origin : dest) === c && (
+                        <Glyph name="check" />
+                      )}
+                    </Pressable>
                   ))}
               {picker === "party" && (
                 <>
@@ -198,27 +246,44 @@ export function SearchPicker({
               {["date", "return"].includes(picker) && (
                 <>
                   <Calendar
+                    price={(day) =>
+                      picker === "return"
+                        ? routePrice(dest, origin, day)
+                        : routePrice(origin, dest, day)
+                    }
                     value={dateDraft}
                     minimum={picker === "return" ? date : dateISO(0)}
                     onSelect={setDateDraft}
                   />
-                  <Btn
-                    onPress={() => {
-                      if (picker === "return") setReturnDate(dateDraft);
-                      else {
-                        setDate(dateDraft);
-                        if (returnDate < dateDraft) setReturnDate(dateDraft);
-                      }
-                      setMessage("");
-                      setPicker("");
-                    }}
-                  >
-                    Tarixi seç
-                  </Btn>
                 </>
               )}
             </Card>
           </ScrollView>
+          {["date", "return"].includes(picker) && (
+            <View
+              style={{
+                backgroundColor: C.white,
+                paddingHorizontal: 22,
+                paddingBottom: 32,
+                paddingTop: 8,
+              }}
+            >
+              {" "}
+              <Btn
+                onPress={() => {
+                  if (picker === "return") setReturnDate(dateDraft);
+                  else {
+                    setDate(dateDraft);
+                    if (returnDate < dateDraft) setReturnDate(dateDraft);
+                  }
+                  setMessage("");
+                  setPicker("");
+                }}
+              >
+                Tarixi seç
+              </Btn>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </View>
     </Modal>

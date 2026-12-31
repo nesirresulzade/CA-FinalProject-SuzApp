@@ -6,10 +6,11 @@ import { months, dateLabel } from "../model";
 type CalendarProps = {
   value: string;
   minimum: string;
+  price: (day: string) => number;
   onSelect: (iso: string) => void;
 };
 const firstOfMonth = (date: string) => date.slice(0, 8) + "01";
-export function Calendar({ value, minimum, onSelect }: CalendarProps) {
+export function Calendar({ value, minimum, onSelect, price }: CalendarProps) {
   const [month, setMonth] = useState(() => firstOfMonth(value));
   const first = new Date(month + "T12:00:00Z");
   const year = first.getUTCFullYear(),
@@ -72,26 +73,34 @@ export function Calendar({ value, minimum, onSelect }: CalendarProps) {
                 key={col}
                 accessibilityRole="button"
                 accessibilityState={{ selected, disabled }}
-                accessibilityLabel={dateLabel(iso)}
+                accessibilityLabel={
+                  dateLabel(iso) +
+                  (disabled ? "" : ", " + price(iso) + " manat")
+                }
                 disabled={disabled}
                 onPress={() => onSelect(iso)}
                 style={({ pressed }) => ({
                   flex: 1,
-                  minHeight: 42,
-                  borderRadius: 13,
+                  minHeight: 45,
+                  borderRadius: 12,
                   alignItems: "center",
                   justifyContent: "center",
                   opacity: disabled ? 0.28 : 1,
                   backgroundColor: selected
-                    ? C.ink
+                    ? C.action
                     : pressed
                       ? C.pale
                       : C.white,
                 })}
               >
-                <T bold={selected} color={selected ? C.lime : C.ink}>
+                <T bold={selected} color={selected ? C.white : C.ink}>
                   {d}
                 </T>
+                {!disabled && (
+                  <T size={12} color={selected ? C.white : C.muted}>
+                    {price(iso)}₼
+                  </T>
+                )}
               </Pressable>
             );
           })}

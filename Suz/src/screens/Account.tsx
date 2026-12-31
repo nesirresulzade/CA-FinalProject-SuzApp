@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
-import { Btn, Card, C, s, T } from "../components/ui";
+import { Glyph } from "../components/Scenery";
+import { Btn, Card, C, s, T, Tabs, feedback } from "../components/ui";
 import { Header, Notice, RouteCard } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
 import {
@@ -11,7 +12,6 @@ import {
   cities,
   stopLabel,
 } from "../model";
-import { demoPerson } from "../booking/data";
 
 import { PassQR, printPass } from "../tickets/pass";
 function Info({ label, value }: { label: string; value: string }) {
@@ -20,22 +20,28 @@ function Info({ label, value }: { label: string; value: string }) {
       <T size={11} bold color={C.muted}>
         {label}
       </T>
-      <T bold size={17}>
+      <T
+        bold
+        size={label === "OTURACAQ" ? 22 : 17}
+        color={label === "OTURACAQ" ? C.action : C.ink}
+      >
         {value}
       </T>
     </View>
   );
 }
-export function BoardingPass({ current, go, root }: Journey) {
+export function BoardingPass({ current }: Journey) {
   const boarding = boardingTime(current.time);
   return (
     <>
-      <T color={C.muted} size={12} bold>
-        ✓ TƏSDİQLƏNDİ
-      </T>
-      <T bold size={32}>
-        Biletiniz hazırdır!
-      </T>
+      <View style={[s.row, { paddingVertical: 8 }]}>
+        <View style={[s.back, { backgroundColor: C.lime, borderWidth: 0 }]}>
+          <Glyph name="check" color={C.ink} />
+        </View>
+        <T bold size={24}>
+          Biletiniz hazırdır!
+        </T>
+      </View>
       <RouteCard
         from={current.from}
         to={current.to}
@@ -45,7 +51,15 @@ export function BoardingPass({ current, go, root }: Journey) {
           stopLabel(current.direct),
         ].join("   ·   ")}
       />
-      <Card style={{ padding: 20, gap: 20 }}>
+      <Card
+        style={{
+          padding: 20,
+          gap: 20,
+          marginTop: -15,
+          borderTopLeftRadius: 0,
+          borderTopRightRadius: 0,
+        }}
+      >
         <View style={s.spread}>
           <Info label="SƏRNİŞİN" value={current.name} />
           <Info label="UÇUŞ" value={current.flight} />
@@ -83,18 +97,14 @@ export function BoardingPass({ current, go, root }: Journey) {
             {current.ref} · Uçuş {current.time}
           </T>
           <T color={C.muted} size={11} bold>
-            DEMO MİNİK TALONU
+            MİNİK TALONU · SİMULYASİYA
           </T>
         </View>
       </Card>
-      <Btn onPress={() => go("pdf")}>PDF yüklə</Btn>
-      <Btn secondary onPress={() => root("home")}>
-        Ana səhifəyə qayıt
-      </Btn>
     </>
   );
 }
-export function SavePass({ back, current }: Journey) {
+export function Download({ current }: Pick<Journey, "current">) {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState("");
   async function save() {
@@ -111,25 +121,10 @@ export function SavePass({ back, current }: Journey) {
   }
   return (
     <>
-      <Header title="PDF yüklə" back={back} />
-      <Card style={{ padding: 14, marginTop: 22 }}>
-        <T size={20} bold>
-          Minik talonunu saxla
-        </T>
-        <T color={C.muted}>
-          {current.from} → {current.to} · {current.flight} · {current.seat}
-        </T>
-        <T>
-          {current.name} · {dateLabel(current.date)}
-        </T>
-        <Btn disabled={pending} onPress={save}>
-          {pending ? "Hazırlanır…" : "PDF kimi saxla"}
-        </Btn>
-      </Card>
-      <Notice message={error} />
-      <Btn secondary onPress={back}>
-        Minik talonuna qayıt
+      <Btn secondary disabled={pending} onPress={save}>
+        {pending ? "Hazırlanır…" : "PDF yüklə"}
       </Btn>
+      <Notice message={error} />
     </>
   );
 }
@@ -137,20 +132,20 @@ export function PastPass({ current, back }: Journey) {
   return (
     <>
       <Header title="Keçmiş minik talonu" back={back} />
+      <RouteCard
+        from={current.from}
+        to={current.to}
+        info={dateLabel(current.date)}
+      />
       <Card
         style={{
-          minHeight: 223,
+          minHeight: 159,
           marginTop: 18,
           padding: 18,
           justifyContent: "space-evenly",
         }}
       >
-        <T bold size={34}>
-          {current.from} → {current.to}
-        </T>
-        <T color={C.muted}>
-          {dateLabel(current.date)} · {current.flight}
-        </T>
+        <T color={C.muted}>Uçuş başa çatıb · {current.flight}</T>
         <T bold>
           {current.name} · Oturacaq {current.seat}
         </T>
@@ -173,112 +168,150 @@ export function Trips({
   return (
     <>
       <Header title="Biletlərim" back={() => root("home")} />
-      <View style={[s.row, { marginVertical: 12 }]}>
-        {["Aktiv uçuşlar", "Keçmiş uçuşlar"].map((tab) => (
-          <View key={tab} style={{ flex: 1 }}>
-            <Btn
-              tone={tripTab === tab ? C.lime : C.white}
-              onPress={() => setTripTab(tab)}
-            >
-              {tab}
-            </Btn>
-          </View>
-        ))}
-      </View>
+      <Tabs
+        values={["Aktiv uçuşlar", "Keçmiş uçuşlar"]}
+        value={tripTab}
+        onSelect={setTripTab}
+      />
       {filtered.map((t) => (
-        <Pressable
-          accessibilityRole="button"
-          key={t.ref}
-          onPress={() => openTicket(t)}
-        >
-          {active ? (
-            <RouteCard
-              from={t.from}
-              to={t.to}
-              info={[
-                dateLabel(t.date),
-                t.flight,
-                stopLabel(t.direct),
-                t.seat,
-              ].join(" · ")}
-            />
-          ) : (
-            <Card style={{ minHeight: 133, gap: 22 }}>
-              <T bold size={28}>
-                {t.from} → {t.to}
-              </T>
-              <T color={C.muted}>
-                {dateLabel(t.date)} · {t.flight}
-              </T>
-            </Card>
-          )}
-          {filtered.length > 1 && (
-            <View style={{ padding: 8 }}>
-              <T color={C.muted} size={14}>
-                {t.name} · {t.seat}
-              </T>
-            </View>
-          )}
-        </Pressable>
+        <View key={t.ref} style={{ gap: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            style={feedback}
+            key={t.ref}
+            onPress={() => openTicket(t)}
+          >
+            {active ? (
+              <RouteCard
+                from={t.from}
+                to={t.to}
+                info={[
+                  dateLabel(t.date),
+                  t.flight,
+                  stopLabel(t.direct),
+                  t.seat,
+                ].join(" · ")}
+              />
+            ) : (
+              <Card style={{ minHeight: 133, gap: 12 }}>
+                <T bold size={28}>
+                  {t.from} → {t.to}
+                </T>
+                <T color={C.muted}>
+                  {dateLabel(t.date)} · {t.flight}
+                </T>
+              </Card>
+            )}
+            {filtered.length > 1 && (
+              <View style={{ padding: 8 }}>
+                <T color={C.muted} size={14}>
+                  {t.name} · {t.seat}
+                </T>
+              </View>
+            )}
+          </Pressable>
+          {active && <Download current={t} />}
+        </View>
       ))}
       {!filtered.length && <T color={C.muted}>Bu bölmədə bilet yoxdur.</T>}
     </>
   );
 }
 export function Profile({
-  display,
   regName,
   email,
   tickets,
-  setEmail,
-  setPassword,
   root,
-  setRegister,
-  setRegName,
+  upcoming,
+  openTicket,
+  setTripTab,
 }: Journey) {
+  const active = tickets.filter((t) => t.date >= dateISO(0)).length;
+  const passengers = Array.from(
+    new Set([regName, ...tickets.map((t) => t.name)]),
+  );
   return (
     <>
       <Header title="Profil" back={() => root("home")} />
-      <Card
-        color={C.ink}
-        style={{
-          minHeight: 128,
-          justifyContent: "center",
-          gap: 18,
-          marginVertical: 14,
-        }}
-      >
-        <T size={25} bold color="white">
-          {!email
-            ? demoPerson.name + " " + demoPerson.surname
-            : regName.trim() || display}
+      <Card color={C.ink} style={{ gap: 6, padding: 20 }}>
+        <T color={C.lime} size={13} bold>
+          SƏRNİŞİN HESABI
         </T>
-        <T color={C.lime}>{email || demoPerson.email}</T>
+        <T size={24} bold color="white">
+          {regName}
+        </T>
+        <T color="#dae8ff">{email}</T>
       </Card>
-      <Card style={{ padding: 12, gap: 5, borderRadius: 12 }}>
-        <T size={12}>Yadda saxlanılmış sərnişinlər</T>
-        {Array.from(new Set(tickets.map((t) => t.name))).map((t) => (
-          <T bold key={t}>
-            {t}
-          </T>
+      <View style={s.row}>
+        {["Aktiv uçuşlar", "Keçmiş uçuşlar"].map((label, i) => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            style={{ flex: 1 }}
+            onPress={() => {
+              setTripTab(label);
+              root("trips");
+            }}
+          >
+            <Card style={{ gap: 4 }}>
+              <T size={25} color={C.action} bold>
+                {i ? tickets.length - active : active}
+              </T>
+              <T size={13}>{label} ›</T>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
+      {upcoming && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openTicket(upcoming)}
+        >
+          <Card>
+            <T color={C.muted} size={13}>
+              Növbəti səfər · {dayMonth(upcoming.date)}
+            </T>
+            <T bold size={18}>
+              {upcoming.from} → {upcoming.to} · {upcoming.time}
+            </T>
+            <T color={C.action} size={14}>
+              Minik talonunu aç ›
+            </T>
+          </Card>
+        </Pressable>
+      )}
+      <Card style={{ gap: 12 }}>
+        <View style={s.row}>
+          <Glyph name="user" />
+          <T bold>Səfər sərnişinləri</T>
+        </View>
+        {passengers.map((name) => (
+          <T key={name}>{name}</T>
         ))}
       </Card>
-      <Card style={{ padding: 12, gap: 5, borderRadius: 12, marginBottom: 48 }}>
-        <T size={12}>Tətbiq dili</T>
-        <T bold>Azərbaycan dili</T>
+      <Card style={{ gap: 14 }}>
+        {[
+          ["Tətbiq dili", "Azərbaycan dili"],
+          ["Valyuta", "AZN · ₼"],
+          [
+            "Ziyarət etdiyin şəhərlər",
+            String(
+              new Set(
+                tickets.filter((t) => t.date < dateISO(0)).map((t) => t.to),
+              ).size,
+            ),
+          ],
+        ].map(([label, val]) => (
+          <View key={label} style={s.spread}>
+            <T size={13} color={C.muted}>
+              {label}
+            </T>
+            <T bold size={14}>
+              {val}
+            </T>
+          </View>
+        ))}
       </Card>
-      <Btn
-        secondary
-        onPress={() => {
-          setEmail("");
-          setRegister(false);
-          setRegName("");
-          setPassword("");
-          root("auth");
-        }}
-      >
-        Hesabdan çıx
-      </Btn>
     </>
   );
 }
@@ -287,8 +320,13 @@ export function Notifications({ back, upcoming, openTicket }: Journey) {
     <>
       <Header back={back} title={"Bildirişlər"} />
       {upcoming ? (
-        <Pressable onPress={() => openTicket(upcoming)}>
+        <Pressable
+          style={feedback}
+          accessibilityRole="button"
+          onPress={() => openTicket(upcoming)}
+        >
           <Card style={{ minHeight: 100, gap: 16, marginTop: 18 }}>
+            <Glyph name="bell" />
             <T bold size={19}>
               Minik talonunuz hazırdır
             </T>

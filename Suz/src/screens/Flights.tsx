@@ -1,7 +1,8 @@
 import React from "react";
 import { Pressable, View, ScrollView } from "react-native";
-import { Btn, Card, C, s, T, Tabs } from "../components/ui";
-import { Icon } from "../components/Artwork";
+import { Card, C, s, T, Tabs } from "../components/ui";
+import { FlightLine, Glyph } from "../components/Scenery";
+import { feedback } from "../components/ui";
 import { Header, RouteCard } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
 import { routePrice, airports } from "../booking/data";
@@ -22,6 +23,10 @@ export function Results({
   count,
   klass,
   dates,
+  openPick,
+  legDate,
+  directOnly,
+  setDirectOnly,
   date,
   setDate,
   returnDate,
@@ -39,9 +44,24 @@ export function Results({
         {cities[here]} — {cities[there]} {leg ? "· Dönüş" : ""} · {count}{" "}
         sərnişin · {klass}
       </T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tarixi dəyiş"
+        onPress={() => openPick(leg ? "return" : "date")}
+        style={[s.spread, { minHeight: 46 }]}
+      >
+        <T bold size={16}>
+          {dateLabel(legDate)}
+        </T>
+        <T bold color={C.action} size={14}>
+          Təqvimi aç ›
+        </T>
+      </Pressable>
       <View style={s.row}>
         {dates.map((d, i) => (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: i === 1 }}
             disabled={d < (leg ? date : dateISO(0))}
             key={d}
             style={{
@@ -56,7 +76,15 @@ export function Results({
               }
             }}
           >
-            <Card color={i === 1 ? C.ink : "white"}>
+            <Card
+              style={{
+                padding: 12,
+                gap: 5,
+                alignItems: "center",
+                borderRadius: 16,
+              }}
+              color={i === 1 ? C.ink : "white"}
+            >
               <T color={i === 1 ? "white" : C.ink} bold size={13}>
                 {dateLabel(d, true)}
               </T>
@@ -68,35 +96,122 @@ export function Results({
         ))}
       </View>
       <Tabs
-        values={["Ən ucuz", "Ən sürətli", "Birbaşa uçuşlar"]}
-        value={sort}
-        onSelect={setSort}
+        values={["Birbaşa uçuşlar", "Bütün uçuşlar"]}
+        value={directOnly ? "Birbaşa uçuşlar" : "Bütün uçuşlar"}
+        onSelect={(v) => setDirectOnly(v === "Birbaşa uçuşlar")}
       />
+      <View style={s.spread}>
+        <T color={C.muted} size={13}>
+          {choices.length} uçuş
+        </T>
+        <View style={{ flexDirection: "row", gap: 14 }}>
+          {["Ən ucuz", "Ən sürətli"].map((v) => (
+            <Pressable
+              key={v}
+              accessibilityRole="button"
+              accessibilityState={{ selected: v === sort }}
+              onPress={() => setSort(v)}
+              style={{
+                justifyContent: "center",
+                minHeight: 44,
+                borderBottomWidth: 2,
+                borderBottomColor: v === sort ? C.action : "transparent",
+              }}
+            >
+              <T
+                size={14}
+                color={v === sort ? C.action : C.muted}
+                bold={v === sort}
+              >
+                {v}
+              </T>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
       {choices.map((f) => (
         <Pressable
+          accessibilityRole="button"
+          style={feedback}
           key={f.code}
           onPress={() => {
             setFlight(f);
             go("details");
           }}
         >
-          <Card>
+          <Card style={{ gap: 14 }}>
             <View style={s.row}>
-              <Icon name="plane" size={20} />
-              <T size={13} color={C.muted} bold>
-                {f.airline}
+              <View
+                style={{
+                  backgroundColor: (
+                    { J2: "#0073b4", TK: "#bd283b", VF: "#c34a09" } as Record<
+                      string,
+                      string
+                    >
+                  )[f.code.split(" ")[0]],
+                  width: 30,
+                  height: 30,
+                  borderRadius: 10,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <T color="white" size={12} bold>
+                  {f.code.split(" ")[0]}
+                </T>
+              </View>
+              <View style={{ flex: 1 }}>
+                <T size={14} bold>
+                  {f.airline}
+                </T>
+              </View>
+              <T size={13} color={C.muted}>
+                {f.code}
               </T>
             </View>
-            <T size={25} bold>
-              {f.start} → {f.end}
-            </T>
-            <View style={s.spread}>
-              <T size={13}>
-                {Math.floor(f.duration / 60)}s{" "}
-                {String(f.duration % 60).padStart(2, "0")}d ·{" "}
-                {f.direct ? "Birbaşa" : "1 dayanacaq"}
+            <View style={[s.spread, { gap: 16 }]}>
+              <View>
+                <T size={25} bold>
+                  {f.start}
+                </T>
+                <T size={13} color={C.muted}>
+                  {here}
+                </T>
+              </View>
+              <View style={{ flex: 1, gap: 1 }}>
+                <T size={12} center color={C.muted}>
+                  {Math.floor(f.duration / 60)}s{" "}
+                  {String(f.duration % 60).padStart(2, "0")}d
+                </T>
+                <View style={{ height: 22 }}>
+                  <FlightLine />
+                </View>
+              </View>
+              <View style={{ alignItems: "flex-end" }}>
+                <T size={25} bold>
+                  {f.end}
+                </T>
+                <T size={13} color={C.muted}>
+                  {there}
+                </T>
+              </View>
+            </View>
+            <View
+              style={[
+                s.spread,
+                { paddingTop: 12, borderTopWidth: 1, borderColor: C.line },
+              ]}
+            >
+              <T color={f.direct ? "#067361" : C.muted} size={14} bold>
+                {stopLabel(f.direct)}
               </T>
-              <T bold>{f.price} ₼</T>
+              <View style={s.row}>
+                <T size={20} color={C.action} bold>
+                  {f.price} ₼
+                </T>
+                <Glyph name="arrow" size={16} />
+              </View>
             </View>
           </Card>
         </Pressable>
@@ -112,9 +227,6 @@ export function Details({
   flight,
   fare,
   setFare,
-  detailsNext,
-  round,
-  leg,
 }: Journey) {
   return (
     <>
@@ -127,16 +239,29 @@ export function Details({
         )}
       />
       <Card>
-        <T bold>
-          {flight.start} ● {airports[here]} · Terminal 1
-        </T>
-        <T color={C.muted}> ┊ {flight.code} · Airbus A320</T>
-        <T bold>
-          {flight.end} ● {airports[there]}
-        </T>
-        <T size={13} color={C.muted}>
-          Beynəlxalq terminal
-        </T>
+        {[here, there].map((code, i) => (
+          <View key={code} style={[s.row, { gap: 13 }]}>
+            <T size={18} bold>
+              {i ? flight.end : flight.start}
+            </T>
+            <View
+              style={{
+                width: 10,
+                height: 10,
+                borderWidth: 2,
+                borderColor: C.action,
+                backgroundColor: i ? C.action : C.white,
+                borderRadius: 6,
+              }}
+            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T bold>{airports[code]}</T>
+              <T size={13} color={C.muted}>
+                {i ? "Beynəlxalq terminal" : "Terminal 1 · Airbus A320"}
+              </T>
+            </View>
+          </View>
+        ))}
       </Card>
       <T size={23} bold>
         Tarif seçimi
@@ -155,11 +280,18 @@ export function Details({
           >
             <Card
               color={fare === f ? C.ink : "white"}
-              style={{ width: 164, minHeight: 146 }}
+              style={{
+                width: 171,
+                minHeight: 150,
+                justifyContent: "space-between",
+              }}
             >
-              <T color={fare === f ? "white" : C.ink} size={20} bold>
-                {f}
-              </T>
+              <View style={s.spread}>
+                <T color={fare === f ? "white" : C.ink} size={20} bold>
+                  {f}
+                </T>
+                {fare === f && <Glyph name="check" color={C.lime} />}
+              </View>
               <T color={fare === f ? "white" : C.muted} size={13}>
                 {
                   [
@@ -176,9 +308,6 @@ export function Details({
           </Pressable>
         ))}
       </ScrollView>
-      <Btn onPress={detailsNext}>
-        {round && leg === 0 ? "Dönüş uçuşunu seç" : fare + " ilə davam et"}
-      </Btn>
     </>
   );
 }

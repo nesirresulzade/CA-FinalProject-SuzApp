@@ -1,5 +1,13 @@
+import { Actions } from "./src/components/Actions";
 import React, { useEffect, useRef } from "react";
-import { Animated, Platform, ScrollView, StatusBar, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Platform,
+  ScrollView,
+  StatusBar,
+  View,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { C, s } from "./src/components/ui";
 import { useJourney } from "./src/booking/useJourney";
@@ -11,7 +19,6 @@ import { Passenger, Payment } from "./src/screens/Checkout";
 import {
   BoardingPass,
   PastPass,
-  SavePass,
   Trips,
   Profile,
   Notifications,
@@ -24,7 +31,7 @@ const screens = {
   route: RouteSearch,
   routeSummary: RouteSummary,
   pastPass: PastPass,
-  pdf: SavePass,
+
   intro: Onboarding,
   auth: Auth,
   home: Home,
@@ -40,9 +47,24 @@ const screens = {
 function AppBody() {
   const journey = useJourney();
   const { page, slide, seat, setSeat, blocked, back, pickSeat, fare } = journey;
+  const reduced = useRef(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (v) => (reduced.current = v),
+    );
+    const sub = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (v) => (reduced.current = v),
+    );
+    return () => sub.remove();
+  }, []);
   const fade = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    fade.setValue(0.65);
+    if (reduced.current) {
+      fade.setValue(1);
+      return;
+    }
+    fade.setValue(0.82);
     Animated.timing(fade, {
       toValue: 1,
       duration: 190,
@@ -63,18 +85,32 @@ function AppBody() {
     );
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: page === "splash" ? C.ink : C.paper }}
+      style={{
+        flex: 1,
+        backgroundColor: ["splash", "home", "auth"].includes(page)
+          ? C.dark
+          : page === "intro"
+            ? C.white
+            : C.paper,
+      }}
     >
       <StatusBar
-        barStyle={page === "splash" ? "light-content" : "dark-content"}
+        barStyle={
+          ["splash", "auth", "home"].includes(page)
+            ? "light-content"
+            : "dark-content"
+        }
       />
-      <Animated.View style={{ flex: 1, opacity: fade }}>
+      <Animated.View
+        style={{ flex: 1, opacity: fade, backgroundColor: C.paper }}
+      >
         {page === "splash" ? (
           <Splash {...journey} />
         ) : page === "map" ? (
           <SeatSelection {...journey} />
         ) : (
           <ScrollView
+            style={{ flex: 1 }}
             key={page + (page === "passenger" ? journey.personIdx : "")}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
@@ -92,6 +128,7 @@ function AppBody() {
           </ScrollView>
         )}
       </Animated.View>
+      <Actions {...journey} />
       {homeNav && <BottomTabs {...journey} />}
       {journey.picker !== "" && <SearchPicker {...journey} />}
     </SafeAreaView>
@@ -101,7 +138,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View
-        style={{ flex: 1, backgroundColor: "#e1e9e4", alignItems: "center" }}
+        style={{ flex: 1, backgroundColor: "#dde6f4", alignItems: "center" }}
       >
         <View
           style={{ flex: 1, width: "100%", maxWidth: 520, overflow: "hidden" }}

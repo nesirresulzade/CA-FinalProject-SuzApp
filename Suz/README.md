@@ -23,7 +23,7 @@ npm start
 
 Expo SDK 54 ilə uyğun Expo Go vasitəsilə QR kodunu oxudun. Android emulyatoru üçün `npm run android`, macOS və iOS Simulator üçün `npm run ios`, brauzer üçün `npm run web` mövcuddur. Android-də WebView və iOS-da WKWebView WebGL 2-ni dəstəkləməlidir.
 
-**Başla → Keç → Demo hesabla daxil ol** ardıcıllığı ilə ana səhifəyə keçin. **3D kabini kəşf et** düyməsi birbaşa oturacaq xəritəsini açır.
+Əvvəlcə SuzBackend qovluğunda `dotnet run --project src/Suz.Api --launch-profile http` ilə API-ni başladın. **Başla → Keç** addımlarından sonra hesab yaradın və ya mövcud hesabla daxil olun. Şifrə ən azı 8 simvol, böyük və kiçik latın hərfi, rəqəm və xüsusi işarə tələb edir. **3D kabini kəşf et** düyməsi birbaşa oturacaq xəritəsini açır.
 
 ## Kabin
 
@@ -35,7 +35,7 @@ Kabin mobil tətbiqə lokal WebView, vebə iframe ilə qoşulur. Three.js və s�
 
 ## Demo sifariş
 
-Gediş-dönüş, bir neçə sərnişin, uçuş sıralaması, tarif seçimi, sərnişin formaları və test kartı ilə sifariş mövcuddur. Biletlər cihazda saxlanılır. Mobil cihazda PDF paylaşılır, veb versiya brauzerin çap/PDF pəncərəsini açır. E-poçt girişi və ödəniş lokal demo axınlarıdır. Uçuş vaxtları, yerlərin statusu və qiymətlər nümayiş məlumatlarıdır. Real sənəd və kart məlumatları daxil etməyin.
+Gediş-dönüş, bir neçə sərnişin, uçuş sıralaması, tarif seçimi, sərnişin formaları və test kartı ilə sifariş mövcuddur. Biletlər cihazda saxlanılır. Mobil cihazda PDF paylaşılır, veb versiya brauzerin çap/PDF pəncərəsini açır. Giriş .NET Identity üzərindən işləyir. Biletlər cihazda hesablar üzrə ayrılır. Ödəniş simulyasiyadır. Uçuş vaxtları, yerlərin statusu və qiymətlər nümayiş məlumatlarıdır. Real sənəd və kart məlumatları daxil etməyin.
 
 ## Yoxlama və yığım
 
@@ -49,3 +49,6 @@ npx expo export --platform android --platform ios
 
 `dist` veb nəşr qovluğudur. Native platforma ixracı JavaScript paketini yoxlayır. İmzalanmış APK və ya IPA yaratmaq üçün ayrıca native build tələb olunur.
 
+
+## API bağlantısı
+Veb və iOS simulyatoru üçün standart ünvan http://localhost:5001, Android emulyatoru üçün http://10.0.2.2:5001 ünvanıdır. Fiziki cihazda telefondan əlçatan API ünvanını `EXPO_PUBLIC_API_URL` dəyişəninə yazın və Expo-nu yenidən başladın. Ünvanın sonuna /api/v1 əlavə etməyin. Lokal sınaqdan kənarda HTTPS istifadə edin. Brauzerdə lokal Expo üçün 8081 portuna icazə verilib. Başqa portlar üçün API-də ClientOrigins siyahısını təyin edin.
