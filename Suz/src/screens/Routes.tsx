@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
-import { Header, Notice } from "../components/FlightUI";
-import { Btn, C, Card, s, T, Tile } from "../components/ui";
+import { RouteCard, Header } from "../components/FlightUI";
+import { C, Card, s, T, Tile } from "../components/ui";
 import { cities, dateLabel, dayMonth } from "../model";
 import type { Journey } from "../booking/useJourney";
 import { routeFlights } from "../booking/data";
@@ -16,13 +16,16 @@ export function RouteSearch({
   count,
   klass,
   openPick,
-  startSearch,
-  message,
 }: Journey) {
   return (
     <>
       <Header back={back} title={round ? "Gediş-dönüş" : "Əks marşrut"} />
-      <View style={{ marginTop: 24, gap: 14 }}>
+      <RouteCard
+        from={origin}
+        to={dest}
+        info={count + " sərnişin · " + klass}
+      />
+      <View style={{ gap: 10 }}>
         <View style={s.row}>
           <Tile
             label="Haradan"
@@ -61,10 +64,6 @@ export function RouteSearch({
           />
         </View>
       </View>
-      <Notice message={message} />
-      <View style={{ marginTop: 76 }}>
-        <Btn onPress={startSearch}>Uçuşları axtar</Btn>
-      </View>
     </>
   );
 }
@@ -92,34 +91,39 @@ export function RouteSummary({
       <Pressable
         accessibilityRole="button"
         accessibilityHint="Uçuşları göstər"
-        style={{ marginTop: 26 }}
+        style={{ marginTop: 6 }}
         onPress={() => go("results")}
       >
-        <Card style={{ padding: 14, gap: 18 }}>
+        <View style={{ gap: 12 }}>
           {legs.map(({ from, to, day, flight }) => (
-            <View key={from} style={{ gap: 10 }}>
+            <Card key={from} style={{ gap: 14 }}>
+              <T color={C.action} bold size={13}>
+                {flight.airline} · {flight.code}
+              </T>
               <T size={19} bold>
                 {cities[from]} → {cities[to]}
               </T>
               <T color={C.muted} size={14}>
                 {dayMonth(day)} · {flight.start} → {flight.end}
               </T>
-            </View>
+            </Card>
           ))}
-          <View style={s.spread}>
-            <T bold size={14}>
-              Uçuşları seç →
+          <View
+            style={[
+              s.spread,
+              { backgroundColor: C.action, padding: 16, borderRadius: 15 },
+            ]}
+          >
+            <T bold color="white" size={14}>
+              Başlanğıc qiymət
             </T>
-            <T bold size={20}>
+            <T bold color="white" size={20}>
               {total} ₼
             </T>
           </View>
-        </Card>
+        </View>
       </Pressable>
       <View style={{ flex: 1 }} />
-      <Btn secondary onPress={back}>
-        Axtarışa qayıt
-      </Btn>
     </>
   );
 }

@@ -83,7 +83,7 @@ Sorğu gövdəsi JSON formatındadır. Qorunan sorğular üçün `Authorization:
 
 Access token 15 dəqiqə, refresh token 7 gün qüvvədədir. Çıxışdan sonra əvvəlki tokenlərlə profil və yeniləmə sorğuları 401 qaytarır. Dil hələlik `az` kimi qaytarılır.
 
-Qeydiyyat üçün ASP.NET Core Identity-nin standart parol qaydaları tətbiq edilir. Ən azı 6 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol tələb olunur. Təkrar e-poçt 409 qaytarır. Bir IP ünvanından giriş və qeydiyyat üçün birlikdə dəqiqədə 15 sorğu qəbul olunur.
+Qeydiyyat üçün ASP.NET Core Identity istifadə olunur. Ən azı 8 simvol, böyük və kiçik hərf, rəqəm və xüsusi simvol tələb olunur. Təkrar e-poçt 409 qaytarır. Bir IP ünvanından giriş və qeydiyyat üçün birlikdə dəqiqədə 15 sorğu qəbul olunur.
 
 ### E-poçt və hesabın saxlanması
 

@@ -1,3 +1,4 @@
+import { authenticate, passwordChecks, signOut } from "./session";
 import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
@@ -14,9 +15,7 @@ import {
 } from "../model";
 import {
   flights,
-  demoPerson,
   seed,
-  previousTicket,
   type Person,
   type Flight,
   shift,
@@ -40,7 +39,6 @@ export type Page =
   | "route"
   | "routeSummary"
   | "pastPass"
-  | "pdf"
   | "results"
   | "details"
   | "map"
@@ -58,7 +56,7 @@ export function useJourney() {
     [register, setRegister] = useState(false);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
-    [display, setDisplay] = useState("Aylin"),
+    [display, setDisplay] = useState(""),
     [regName, setRegName] = useState("");
   const [origin, setOrigin] = useState("GYD"),
     [dest, setDest] = useState("IST"),
@@ -69,6 +67,7 @@ export function useJourney() {
     [klass, setKlass] = useState("Ekonom");
   const [picker, setPicker] = useState<Picker>(""),
     [dateDraft, setDateDraft] = useState(""),
+    [directOnly, setDirectOnly] = useState(true),
     [sort, setSort] = useState("Ən ucuz"),
     [flight, setFlight] = useState(flights[0]),
     [outbound, setOutbound] = useState<Flight>(flights[0]),
@@ -77,9 +76,9 @@ export function useJourney() {
   const [hasSeat, setHasSeat] = useState(false);
   const [seat, setSeat] = useState<Seat>(seatById["12A"]),
     [assigned, setAssigned] = useState<string[]>([]),
-    [people, setPeople] = useState<Person[]>([{ ...demoPerson }]),
+    [people, setPeople] = useState<Person[]>([]),
     [personIdx, setPersonIdx] = useState(0);
-  const [tickets, setTickets] = useState<Ticket[]>([seed, previousTicket]),
+  const [tickets, setTickets] = useState<Ticket[]>([]),
     [current, setCurrent] = useState<Ticket>(seed),
     [tripTab, setTripTab] = useState("Aktiv uçuşlar"),
     [message, setMessage] = useState(""),
@@ -87,31 +86,99 @@ export function useJourney() {
   const [card, setCard] = useState("4242 4242 4242 4242"),
     [expiry, setExpiry] = useState("12/30"),
     [cvv, setCvv] = useState("123");
-  useEffect(() => {
-    Storage.getItem("suz.demo.trips.v1")
-      .then((v) => {
-        if (v) {
-          const a = JSON.parse(v);
-          if (
-            Array.isArray(a) &&
-            a.every(
+  const [token, setToken] = useState("");
+  const [tripKey, setTripKey] = useState("");
+  const passenger = (): Person => ({
+    name: display,
+    surname: regName.split(/\s+/).slice(1).join(" "),
+    dob: "",
+    gender: "",
+    doc: "",
+    email,
+    phone: "",
+  });
+  async function login() {
+    if (busy) return;
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      !password ||
+      (register &&
+        (!regName.trim() ||
+          regName.trim().length > 150 ||
+          passwordChecks(password).some(([, ok]) => !ok)))
+    ) {
+      setMessage("Məlumatları və şifrə tələblərini yoxla.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { profile, accessToken } = await authenticate(
+        email.trim(),
+        password,
+        register ? regName.trim() : undefined,
+      );
+      const key = "suz.trips.v2." + profile.id;
+      const raw = await Storage.getItem(key);
+      const saved = raw ? JSON.parse(raw) : [];
+      setTickets(
+        Array.isArray(saved)
+          ? saved.filter(
               (t) =>
                 t &&
-                typeof t.ref === "string" &&
                 t.from in cities &&
                 t.to in cities &&
                 typeof t.date === "string" &&
                 typeof t.name === "string",
             )
-          )
-            setTickets(
-              a.map((t) => (t.ref === previousTicket.ref ? previousTicket : t)),
-            );
-        }
-      })
-      .catch(() => {});
-  }, []);
+          : [],
+      );
+      setToken(accessToken);
+      setTripKey(key);
+      setEmail(profile.email);
+      setRegName(profile.displayName);
+      setDisplay(profile.displayName.split(/\s+/)[0]);
+      setPassword("");
+      setRegister(false);
+      root("home");
+    } catch (e) {
+      setMessage(
+        e instanceof Error && e.name === "Error"
+          ? e.message
+          : "Serverlə əlaqə qurulmadı. Bağlantını yoxla.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function logout() {
+    void signOut(token).catch(() => {});
+    setToken("");
+    setTripKey("");
+    setEmail("");
+    setDisplay("");
+    setRegName("");
+    setPassword("");
+    setTickets([]);
+    setCurrent(seed);
+    setPeople([]);
+    setAssigned([]);
+    setTripTab("Aktiv uçuşlar");
+    setRegister(false);
+    setOrigin("GYD");
+    setDest("IST");
+    setCount(1);
+    setKlass("Ekonom");
+    setDate(dateISO(7));
+    setReturnDate(dateISO(14));
+    setLeg(0);
+    setCard("4242 4242 4242 4242");
+    setExpiry("12/30");
+    setCvv("123");
+    root("auth");
+  }
   const go = (p: Page) => {
+    if (!token && !["intro", "auth"].includes(p)) return;
     setMessage("");
     setHistory((h) => [...h, page]);
     setPage(p);
@@ -124,12 +191,18 @@ export function useJourney() {
     setPage(p);
   };
   const back = () => {
+    if (busy) return;
+    if (page === "auth" && !register && !history.length) {
+      root("intro");
+      return;
+    }
     if (picker) {
       setPicker("");
       return;
     }
     if (page === "route") setRound(false);
     if (page === "auth" && register) {
+      setPassword("");
       setRegister(false);
       setMessage("");
       return;
@@ -162,7 +235,7 @@ export function useJourney() {
       setLeg(0);
       setFlight(outbound);
     }
-    setPage(history.at(-1) ?? "home");
+    setPage(history.at(-1) ?? (token ? "home" : "auth"));
     setHistory((h) => h.slice(0, -1));
     setMessage("");
   };
@@ -179,7 +252,17 @@ export function useJourney() {
       return true;
     });
     return () => sub.remove();
-  }, [history, page, picker, assigned, personIdx, leg, outbound, register]);
+  }, [
+    busy,
+    history,
+    page,
+    picker,
+    assigned,
+    personIdx,
+    leg,
+    outbound,
+    register,
+  ]);
   const [here, there] = leg === 0 ? [origin, dest] : [dest, origin],
     legDate = leg === 0 ? date : returnDate;
   const minSeatIndex = Math.floor(assigned.length / count) * count;
@@ -227,6 +310,8 @@ export function useJourney() {
       setMessage("Səfər tarixlərini yoxlayın.");
       return;
     }
+    setDirectOnly(true);
+    setSort("Ən ucuz");
     setLeg(0);
     setAssigned([]);
     setFlight(flights[0]);
@@ -255,7 +340,7 @@ export function useJourney() {
               email: "",
               phone: "",
             }
-          : { ...demoPerson, name: display },
+          : passenger(),
       ),
     );
     go("map");
@@ -302,7 +387,7 @@ export function useJourney() {
         };
       });
       const next = [...created, ...tickets];
-      await Storage.setItem("suz.demo.trips.v1", JSON.stringify(next));
+      await Storage.setItem(tripKey, JSON.stringify(next));
       setTickets(next);
       setCurrent(created[0]);
       setTripTab("Aktiv uçuşlar");
@@ -326,7 +411,7 @@ export function useJourney() {
   };
   const dates = Array.from({ length: 3 }, (_, i) => shift(legDate, i - 1));
   const choices = routeFlights(here, there, legDate)
-    .filter((f) => sort !== "Birbaşa uçuşlar" || f.direct)
+    .filter((f) => !directOnly || f.direct)
     .sort((a, b) =>
       sort === "Ən sürətli" ? a.duration - b.duration : a.price - b.price,
     );
@@ -341,12 +426,16 @@ export function useJourney() {
     setHasSeat(true);
     setFare("Light");
     setAssigned([]);
-    setPeople([{ ...demoPerson, name: display }]);
+    setPeople([passenger()]);
     setSeat(seatById[firstSeat]);
     go("map");
   }
   return {
     page,
+    login,
+    logout,
+    directOnly,
+    setDirectOnly,
     slide,
     setSlide,
     register,

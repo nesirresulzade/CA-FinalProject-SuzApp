@@ -86,15 +86,14 @@ export const airports: Record<string, string> = {
   ESB: "Esenboğa Hava Limanı",
 };
 
-// The demo fares repeat weekly. Keep each date's quote stable as the date strip moves.
+// Demo fares use daily and weekly supplements. Keep each date's quote stable as the date strip moves.
 const supplements = [0, 8, 14, 6, 18, 12, 16];
 export function routePrice(from: string, to: string, date: string) {
-  const days = Math.round(
-    (Date.parse(date) - Date.parse(dateISO(0))) / 86400000,
-  );
+  const days = Math.floor(Date.parse(date) / 86400000);
   return (
     destinationPrice(to === "GYD" ? from : to) +
-    supplements[((days % 7) + 7) % 7]
+    supplements[((days % 7) + 7) % 7] +
+    (Math.floor(days / 7) % 5) * 4
   );
 }
 const inbound = [

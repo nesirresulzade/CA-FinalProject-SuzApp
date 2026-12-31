@@ -20,7 +20,11 @@ export function Icon({
 }) {
   return (
     <View pointerEvents="none" accessible={false}>
-      <SvgXml xml={icons[name]} width={width} height={height} />
+      <SvgXml
+        xml={icons[name].replace(/#[a-f0-9]{6}/gi, "#235bc9")}
+        width={width}
+        height={height}
+      />
     </View>
   );
 }

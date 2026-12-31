@@ -15,7 +15,7 @@ internal static class PassengerAuthentication
         services.AddSingleton(TimeProvider.System);
 
         // Identity already checks the unique login name, which is the email.
-        services.AddIdentityCore<SuzUser>()
+        services.AddIdentityCore<SuzUser>(options => options.Password.RequiredLength = 8)
             .AddRoles<IdentityRole<Guid>>()
             .AddUserStore<SuzUserStore>()
             .AddRoleStore<RoleStore<IdentityRole<Guid>, SuzDbContext, Guid>>()
@@ -27,7 +27,8 @@ internal static class PassengerAuthentication
             {
                 options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
                 options.RefreshTokenExpiration = TimeSpan.FromDays(7);
-            });
+            })
+            .AddBearerToken("Staff", options => options.BearerTokenExpiration = TimeSpan.FromMinutes(30));
         services.AddAuthorization();
         services.AddRateLimiter(options =>
         {

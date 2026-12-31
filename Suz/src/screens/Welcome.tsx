@@ -1,21 +1,26 @@
+import { passwordChecks } from "../booking/session";
 import React from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
-import { Btn, C, Field, Logo, s, T } from "../components/ui";
-import { Artwork } from "../components/Artwork";
-import { Header, Notice } from "../components/FlightUI";
+import { Btn, C, Field, Card, s, T } from "../components/ui";
+import { Sky, Brand, City, FlightLine } from "../components/Scenery";
+import { Header } from "../components/FlightUI";
 import type { Journey } from "../booking/useJourney";
 
 export function Splash({ go }: Journey) {
   return (
-    <View style={{ flex: 1, padding: 20, paddingBottom: 36 }}>
-      <Artwork name="splash" />
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <Logo />
-        <T size={68} bold color="white">
-          süz
-        </T>
+    <View style={{ flex: 1, paddingHorizontal: 26, paddingVertical: 34 }}>
+      <Sky dim />
+      <View style={{ flex: 1, alignItems: "center", paddingTop: "13%" }}>
+        <Brand size={58} />
       </View>
-      <Btn onPress={() => go("intro")}>Başla</Btn>
+      <View style={{ gap: 24 }}>
+        <T bold color="white" size={37}>
+          Səfərin buradan başlayır.
+        </T>
+        <Btn tone={C.white} onPress={() => go("intro")}>
+          Başla
+        </Btn>
+      </View>
     </View>
   );
 }
@@ -23,93 +28,146 @@ const intro = [
   {
     title: "Sürətli axtarış",
     art: "route",
-    headline: "GYD → IST",
-    caption: "BAKI   —   İSTANBUL",
     body: "Marşrutu və tarixi seç, uçuşları müqayisə et.",
   },
   {
     title: "Kabinə baxış",
     art: "window",
-    headline: "12A",
-    caption: "EKONOM / PƏNCƏRƏ",
     body: "Oturacağından görünən mənzərəni kəşf et.",
   },
   {
     title: "Rəqəmsal talon",
     art: "ticket",
-    headline: "J2 075",
-    caption: "MİNİK TALONU",
     body: "Minik talonunu səfər boyu yanında saxla.",
   },
 ] as const;
 export function Onboarding({ slide, setSlide, go }: Journey) {
-  const { width } = useWindowDimensions();
-  const scale = Math.min(1, (width - 40) / 350);
+  const { height } = useWindowDimensions();
   const item = intro[slide];
   return (
-    <View style={{ flexGrow: 1, padding: 20, gap: 18, paddingBottom: 36 }}>
-      <Pressable
-        onPress={() => go("auth")}
-        style={{ alignSelf: "flex-end", padding: 8 }}
-        hitSlop={6}
-      >
-        <T>Keç</T>
-      </Pressable>
+    <View
+      style={{
+        flexGrow: 1,
+        padding: 21,
+        gap: 15,
+        backgroundColor: C.white,
+        paddingBottom: 28,
+      }}
+    >
+      <View style={s.spread}>
+        <Brand light={false} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => go("auth")}
+          style={{ padding: 12 }}
+        >
+          <T color={C.muted} bold>
+            Keç
+          </T>
+        </Pressable>
+      </View>
       <View
         style={{
-          aspectRatio: 350 / 344,
-          width: "100%",
-          borderRadius: 20,
+          height: Math.min(490, Math.max(260, height * 0.51)),
+          borderRadius: 28,
           overflow: "hidden",
-          backgroundColor: C.ink,
+          backgroundColor: C.dark,
+          justifyContent: "flex-end",
         }}
       >
-        <Artwork name={item.art} />
-        <View style={{ position: "absolute", top: "6%", left: "6%" }}>
-          <T color={C.lime} bold size={12}>
-            SÜZ / UÇUŞ
-          </T>
-        </View>
-        <View style={{ position: "absolute", top: "36%", left: "5%" }}>
-          <T color="white" bold size={(slide === 0 ? 43 : 60) * scale}>
-            {item.headline}
-          </T>
-        </View>
-        <View style={{ position: "absolute", top: "79%", left: "6%" }}>
-          <T color={C.lime} bold size={13 * scale}>
-            {item.caption}
-          </T>
-        </View>
-      </View>
-      <T bold size={31}>
-        {item.title}
-      </T>
-      <T color={C.muted}>{item.body}</T>
-      <View style={s.row}>
-        {intro.map((v, i) => (
-          <Pressable
-            key={v.art}
-            accessibilityRole="button"
-            accessibilityLabel={v.title}
-            accessibilityState={{ selected: i === slide }}
-            onPress={() => setSlide(i)}
-            style={{ paddingVertical: 14 }}
-          >
+        {slide === 0 ? <City code="IST" /> : <Sky dim />}
+        {slide === 0 ? (
+          <Card style={{ margin: 14, gap: 6 }}>
+            <View style={s.row}>
+              <T size={29} bold>
+                GYD
+              </T>
+              <FlightLine />
+              <T bold size={29}>
+                IST
+              </T>
+            </View>
+            <View style={s.spread}>
+              <T color={C.muted}>Bakı</T>
+              <T color={C.muted}>İstanbul</T>
+            </View>
+          </Card>
+        ) : slide === 1 ? (
+          <View style={{ padding: 24, gap: 4 }}>
+            <T color="white" bold size={48}>
+              12A
+            </T>
+            <T color="white" size={16}>
+              Ekonom · Pəncərə kənarı
+            </T>
+          </View>
+        ) : (
+          <Card style={{ margin: 20, gap: 22, marginBottom: 36 }}>
+            <View style={s.spread}>
+              <Brand size={22} light={false} />
+              <T bold>J2 075</T>
+            </View>
+            <View style={s.row}>
+              <T bold size={31}>
+                GYD
+              </T>
+              <FlightLine />
+              <T bold size={31}>
+                IST
+              </T>
+            </View>
             <View
               style={{
-                width: 28,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: i === slide ? C.ink : C.line,
+                borderTopWidth: 1,
+                borderColor: C.line,
+                borderStyle: "dashed",
+                paddingTop: 18,
               }}
-            />
-          </Pressable>
-        ))}
+            >
+              <View style={s.spread}>
+                {["Minik", "Qapı", "Oturacaq"].map((v, i) => (
+                  <View key={v}>
+                    <T size={13} color={C.muted}>
+                      {v}
+                    </T>
+                    <T size={19} bold>
+                      {["08:40", "B12", "12A"][i]}
+                    </T>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </Card>
+        )}
       </View>
-      <View style={{ flex: 1 }} />
-      <Btn onPress={() => (slide === 2 ? go("auth") : setSlide(slide + 1))}>
-        {slide === 2 ? "Başlayaq" : "Davam et"}
-      </Btn>
+      <View style={{ flexGrow: 1, justifyContent: "center", gap: 8 }}>
+        <View style={s.row}>
+          {intro.map((v, i) => (
+            <Pressable
+              key={v.art}
+              accessibilityRole="button"
+              accessibilityLabel={v.title}
+              accessibilityState={{ selected: i === slide }}
+              onPress={() => setSlide(i)}
+              style={{ height: 44, width: 44, justifyContent: "center" }}
+            >
+              <View
+                style={{
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: slide === i ? C.action : C.line,
+                }}
+              />
+            </Pressable>
+          ))}
+        </View>
+        <T bold size={32}>
+          {item.title}
+        </T>
+        <T color={C.muted} size={17}>
+          {item.body}
+        </T>
+      </View>
     </View>
   );
 }
@@ -122,22 +180,32 @@ export function Auth({
   setEmail,
   password,
   setPassword,
-  setDisplay,
-  root,
-  message,
+  busy,
+
   setMessage,
   back,
 }: Journey) {
   return (
     <View style={{ flexGrow: 1 }}>
-      <View style={{ padding: 20, gap: 12 }}>
+      <View style={{ height: 146 }}>
+        <Sky />
+      </View>
+      <View
+        style={{
+          padding: 22,
+          gap: 14,
+          marginTop: -26,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          backgroundColor: C.paper,
+        }}
+      >
         <Header
           title={register ? "Hesab yarat" : "Hesabına daxil ol"}
-          brand
-          back={() => (register ? setRegister(false) : back())}
+          back={back}
         />
         <View
-          style={{ gap: 12, marginTop: 22, minHeight: register ? 197 : 164 }}
+          style={{ gap: 12, marginTop: 2, minHeight: register ? 197 : 164 }}
         >
           {register && (
             <Field
@@ -150,65 +218,54 @@ export function Auth({
             label="E-poçt"
             placeholder="aylin@example.az"
             value={email}
+            autoCapitalize="none"
+            autoCorrect={false}
             keyboardType="email-address"
             onChangeText={setEmail}
           />
           <Field
             label="Şifrə"
-            placeholder="Ən azı 6 simvol"
+            placeholder={register ? "Ən azı 8 simvol" : "Şifrəni daxil et"}
+            maxLength={256}
+            autoCapitalize="none"
             secureTextEntry
             value={password}
             onChangeText={setPassword}
           />
-          <Notice message={message} />
+          {register ? (
+            <View style={{ gap: 5 }}>
+              {passwordChecks(password).map(([label, ok]) => (
+                <T key={label} size={13} color={ok ? "#007358" : C.muted}>
+                  {ok ? "✓  " : "○  "}
+                  {label}
+                </T>
+              ))}
+            </View>
+          ) : (
+            <T size={13} color={C.muted}>
+              Yeni şifrə üçün ən azı 8 simvol, böyük və kiçik latın hərfi, rəqəm
+              və xüsusi işarə (! @ # $ kimi) tələb olunur.
+            </T>
+          )}
         </View>
-        <Btn
-          onPress={() => {
-            if (
-              !/^.+@.+\..+$/.test(email) ||
-              password.length < 6 ||
-              (register && !regName.trim())
-            ) {
-              setMessage("Məlumatları yoxla. Şifrə ən azı 6 simvol olmalıdır.");
-              return;
-            }
-            if (!register) setRegName("");
-            setDisplay(
-              register ? regName.trim().split(" ")[0] : email.split("@")[0],
-            );
-            setPassword("");
-            root("home");
-          }}
-        >
-          {register ? "Qeydiyyatdan keç" : "Daxil ol"}
-        </Btn>
-        <Btn
-          secondary
-          onPress={() => {
-            setDisplay("Aylin");
-            setEmail("");
-            setPassword("");
-            root("home");
-          }}
-        >
-          Demo hesabla daxil ol
-        </Btn>
         <Pressable
           accessibilityRole="button"
           style={{ paddingVertical: 12 }}
           onPress={() => {
+            if (busy) return;
+            setPassword("");
             setRegister(!register);
             setMessage("");
           }}
         >
-          <T bold size={14}>
+          <T center bold color={C.action} size={14}>
             {register ? "Hesabın var? Daxil ol" : "Qeydiyyatdan keç"}
           </T>
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
-      <View style={{ width: "100%", aspectRatio: 390 / 246 }}>
-        <Artwork name="coast" />
+      <View style={{ alignItems: "center", padding: 24 }}>
+        <Brand light={false} size={22} />
       </View>
     </View>
   );

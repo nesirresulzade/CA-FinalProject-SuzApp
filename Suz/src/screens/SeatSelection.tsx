@@ -45,7 +45,7 @@ export function SeatSelection({
         }}
       />
       {!hasSeat ? (
-        <View style={{ paddingVertical: 18, gap: 10 }}>
+        <View style={{ paddingVertical: 6, gap: 10 }}>
           <T center color={C.muted}>
             {klass === "Ekonom"
               ? "Baxış üçün 12A, 11A və ya 12B seçin."
@@ -71,21 +71,27 @@ export function SeatSelection({
           </View>
         </View>
       ) : (
-        <Card style={{ padding: 10, gap: 10 }}>
+        <Card style={{ padding: 12, gap: 9 }}>
           <View style={s.spread}>
             <T size={19} bold>
               {seat.id} — {positionName(seat)}
             </T>
-            <T bold>{seatFee(seat, fare)} ₼</T>
+            <T bold color={C.action}>
+              {seatFee(seat, fare)} ₼
+            </T>
           </View>
-          <Btn icon="cube" tone="#D4EBE5" onPress={() => go("cabin")}>
+          <Btn icon="cube" tone={C.pale} onPress={() => go("cabin")}>
             Oturacaqdan 3D baxış
           </Btn>
-          <Btn disabled={blocked} onPress={pickSeat}>
+          <Btn
+            tone={blocked ? "#FF867B" : undefined}
+            disabled={blocked}
+            onPress={pickSeat}
+          >
             {blocked
               ? seat.cabin !== klass
                 ? klass + " sinfindən oturacaq seçin"
-                : "Oturacaq mövcud deyil"
+                : "×  Bron edilib"
               : "Oturacağı təsdiqlə"}
           </Btn>
         </Card>

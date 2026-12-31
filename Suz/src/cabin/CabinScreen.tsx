@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Glyph } from "../components/Scenery";
 import Viewer from "./Viewer";
 import { Seat, seats, seatById, positionName } from "../model";
 import { Btn, C, T, s } from "../components/ui";
@@ -62,8 +63,8 @@ export default function CabinScreen({
           style={[
             s.row,
             {
-              backgroundColor: C.ink,
-              borderRadius: 18,
+              backgroundColor: C.glass,
+              borderRadius: 26,
               paddingHorizontal: 12,
               minHeight: 48,
             },
@@ -72,14 +73,22 @@ export default function CabinScreen({
           <Pressable
             accessibilityLabel="Sxemə qayıt"
             onPress={back}
-            style={{ padding: 8 }}
+            accessibilityRole="button"
+            style={{
+              minWidth: 44,
+              minHeight: 46,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            <T size={23} color="white">
-              ×
-            </T>
+            <Glyph name="close" color="white" />
           </Pressable>
-          <T size={14} color="white" bold>
-            {seat.id} • {seat.cabin} • {positionName(seat)}
+          <T size={17} color={unavailable ? "#FF988D" : "#56EAC1"} bold>
+            {seat.id}
+          </T>
+          <T size={13} color="white" bold>
+            {" "}
+            {seat.cabin} • {positionName(seat)}
           </T>
         </View>
         {status === "error" ? (
@@ -109,7 +118,7 @@ export default function CabinScreen({
               alignSelf: "center",
               backgroundColor: C.ink,
               borderRadius: 18,
-              paddingVertical: 7,
+              paddingVertical: 12,
               paddingHorizontal: 15,
             }}
           >
@@ -119,8 +128,10 @@ export default function CabinScreen({
           </Pressable>
           <View
             style={{
-              backgroundColor: C.ink,
-              borderRadius: 22,
+              backgroundColor: C.glass,
+              borderWidth: 1,
+              borderColor: "#ffffff30",
+              borderRadius: 25,
               padding: 12,
               gap: 10,
             }}
@@ -145,9 +156,15 @@ export default function CabinScreen({
                 </Btn>
               </View>
             </View>
-            <Btn disabled={unavailable || status !== "ready"} onPress={confirm}>
+            <Btn
+              tone={unavailable ? "#FF867B" : "#56EAC1"}
+              disabled={unavailable || status !== "ready"}
+              onPress={confirm}
+            >
               {unavailable
-                ? "Oturacaq mövcud deyil"
+                ? seat.busy
+                  ? "×  Bron edilib"
+                  : "Oturacaq mövcud deyil"
                 : seat.id +
                   " oturacağını seç   ·   " +
                   (price ? price + " ₼" : "Pulsuz")}

@@ -22,7 +22,7 @@ public sealed class PassengerAuthController(
 {
     [HttpPost("register")]
     [EndpointSummary("Sərnişin hesabı yarat")]
-    [EndpointDescription("Təkrar sınaq üçün yeni e-poçt ünvanı seç. Şifrə ən azı 6 simvoldan, böyük və kiçik hərfdən, rəqəmdən və xüsusi simvoldan ibarət olmalıdır.")]
+    [EndpointDescription("Təkrar sınaq üçün yeni e-poçt ünvanı seç. Şifrə ən azı 8 simvoldan, böyük və kiçik hərfdən, rəqəmdən və xüsusi simvoldan ibarət olmalıdır.")]
     [ProducesResponseType<RegisteredPassenger>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -31,6 +31,11 @@ public sealed class PassengerAuthController(
     [EnableRateLimiting(PassengerAuthentication.CredentialsPolicy)]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(request.Password, @"[^\p{L}\p{N}\s]"))
+        {
+            ModelState.AddModelError("password", "Şifrəyə xüsusi işarə əlavə edin, məsələn ! @ # $ %.");
+            return ValidationProblem(ModelState);
+        }
         var user = new SuzUser
         {
             Id = Guid.NewGuid(),

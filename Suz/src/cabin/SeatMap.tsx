@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import {
+  type AccessibilityProps,
+  Platform,
   ScrollView,
   View,
   Pressable,
@@ -9,6 +11,10 @@ import {
 import Svg, { Path, Rect, G, Text as Label } from "react-native-svg";
 import { ROWS, seats, type Seat } from "../model";
 import { C, T } from "../components/ui";
+type SeatInteraction = AccessibilityProps & {
+  tabIndex?: number;
+  onKeyDown?: React.KeyboardEventHandler;
+};
 const xs = [75, 102, 129, 190, 217, 244];
 const rowY = (r: number) =>
   88 + (r - 1) * 32 + (r > 2 ? 24 : 0) + (r >= 10 ? 12 : 0);
@@ -29,7 +35,7 @@ export default function SeatMap({
   const [height, setHeight] = useState(320);
   const scroll = useRef<ScrollViewInstance>(null);
   const scale = zoom
-    ? Math.min(width - 40, 430) / 340
+    ? Math.min(width - 40, 430) / 234
     : Math.min((height - 4) / end, (width - 40) / 340);
   useEffect(() => {
     if (zoom)
@@ -42,10 +48,10 @@ export default function SeatMap({
     <View style={{ flex: 1, gap: 9 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 11 }}>
         {[
-          ["Boş", C.pale],
-          ["Seçilmiş", C.lime],
-          ["Bron", "#a8b4b4"],
-          ["Əlavə ayaq yeri", C.blue],
+          ["Boş", "#56EAC1"],
+          ["Seçilmiş", "#1748E7"],
+          ["× Bron", "#FF867B"],
+          ["Əlavə ayaq yeri", "#FFC34C"],
         ].map(([label, col]) => (
           <View
             key={label}
@@ -75,7 +81,8 @@ export default function SeatMap({
         </T>
         <Pressable
           accessibilityRole="button"
-          hitSlop={7}
+          style={{ minHeight: 40, justifyContent: "center" }}
+          hitSlop={4}
           onPress={() => setZoom(!zoom)}
         >
           <T bold size={13}>
@@ -86,8 +93,12 @@ export default function SeatMap({
       <ScrollView
         ref={scroll}
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: "#e8eee9", borderRadius: 20 }}
-        contentContainerStyle={{ alignItems: "center" }}
+        style={{
+          backgroundColor: "#e4ebf6",
+          borderRadius: 20,
+          overflow: "hidden",
+        }}
+        contentContainerStyle={{ alignItems: "center", overflow: "hidden" }}
       >
         <Svg
           width={340 * scale}
@@ -113,8 +124,8 @@ export default function SeatMap({
               " 189 " +
               (end - 66)
             }
-            fill="#c8d9d5"
-            stroke="#8ca5a1"
+            fill="#c2d0e4"
+            stroke="#94a8c2"
           />
           <Path
             d={
@@ -142,13 +153,13 @@ export default function SeatMap({
               (end - 143) +
               "V83Q273 22 170 6Z"
             }
-            fill="#fcfdf9"
-            stroke="#839e99"
+            fill="#ffffff"
+            stroke="#8ca1c0"
             strokeWidth={2}
           />
           <Path
             d="M135 41Q170 16 205 41L200 49Q170 32 140 49Z"
-            fill="#294f53"
+            fill="#213c6e"
           />
           <Label
             x={170}
@@ -187,18 +198,41 @@ export default function SeatMap({
                   width={3}
                   height={11}
                   rx={1.5}
-                  fill={r === 10 ? "#e09d4f" : "#82aaa9"}
+                  fill={r === 10 ? "#e09d4f" : "#7798c5"}
                 />
               ))}
             </G>
           ))}
           {seats.map((seat, i) => {
+            const occupied = seat.busy || reserved.includes(seat.id);
             const x = xs[i % 6],
               y = rowY(seat.row);
             return (
-              <G
+              <G<SeatInteraction>
                 key={seat.id}
                 accessible
+                {...(Platform.OS === "web"
+                  ? {
+                      tabIndex: 0,
+                      onKeyDown: (event: React.KeyboardEvent) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelect(seat);
+                        }
+                      },
+                    }
+                  : {
+                      accessibilityRole: "button" as const,
+                      accessibilityState: {
+                        selected: seat.id === selected?.id,
+                      },
+                      accessibilityHint:
+                        seat.busy || reserved.includes(seat.id)
+                          ? "Bron edilib"
+                          : seat.extra
+                            ? "Əlavə ayaq yeri"
+                            : "Boş",
+                    })}
                 accessibilityLabel={"Oturacaq " + seat.id}
                 onPress={() => onSelect(seat)}
               >
@@ -215,19 +249,21 @@ export default function SeatMap({
                   width={23}
                   height={25}
                   rx={6}
+                  stroke={seat.id === selected?.id ? C.ink : "transparent"}
+                  strokeWidth={2}
                   fill={
-                    seat.id === selected?.id
-                      ? C.lime
+                    seat.id === selected?.id && !occupied
+                      ? "#1748E7"
                       : seat.busy || reserved.includes(seat.id)
-                        ? "#a8b4b4"
+                        ? "#FF867B"
                         : seat.extra
-                          ? C.blue
-                          : C.pale
+                          ? "#FFC34C"
+                          : "#56EAC1"
                   }
                 />
                 <Path
                   d={"M" + (x + 4) + " " + (y + 20) + "h15"}
-                  stroke="#7e9890"
+                  stroke={occupied ? "#AD211A" : "#386683"}
                 />
                 <Label
                   x={x + 11.5}
@@ -236,9 +272,9 @@ export default function SeatMap({
                   fontFamily="Arial"
                   fontWeight="bold"
                   fontSize={11}
-                  fill={C.ink}
+                  fill={!occupied && seat.id === selected?.id ? "white" : C.ink}
                 >
-                  {seat.letter}
+                  {occupied ? "×" : seat.letter}
                 </Label>
               </G>
             );
