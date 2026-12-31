@@ -5,11 +5,9 @@ Sərnişin üçün React Native və TypeScript tətbiqi. Expo Android, iOS və v
 ## Layihənin quruluşu
 
 - `App.tsx` ekran keçidlərini, təhlükəsiz ekran sahəsini və alt menyunu birləşdirir.
-- `src/screens` açılış, tanıtım, giriş, axtarış, tarif, oturacaq, ödəniş, biletlər və profil ekranlarını saxlayır.
-- `src/components` ortaq düymələri, mətn sahələrini, kartları, naviqasiyanı və vektorları göstərir.
-- `src/booking` demo məlumatlarını, marşrutu, sifariş addımlarını və qiymət hesablamalarını idarə edir.
-- `src/cabin` təyyarə sxemini, Three.js səhnəsini və kabin idarəetməsini saxlayır.
-- `src/tickets` QR kod və PDF yaradır.
+- `src/app` giriş və sifariş naviqasiyasını, sabit düymələri və ekran keçidlərini idarə edir.
+- `src/features` daxilində auth, flights, cabin, checkout, trips və profile modulları var. Giriş API-si auth/api.ts, nümunə reyslər flights/mockFlights.ts daxilindədir.
+- `src/shared` ortaq UI və model üçündür.
 - `assets/icons` və `assets/illustrations` tətbiqin lokal SVG mənbələridir. Onları dəyişdikdən sonra `npm run art` işlədin. `src/generated` quraşdırma zamanı avtomatik yaranır.
 
 ## Mobil inkişaf
@@ -27,7 +25,7 @@ Expo SDK 54 ilə uyğun Expo Go vasitəsilə QR kodunu oxudun. Android emulyator
 
 ## Kabin
 
-24 sıra və A–F düzülüşü ilə 144 yer modelləşdirilib. `src/model.ts` sxem, sifariş və kamera üçün vahid koordinat mənbəyidir. `src/cabin/scene.ts` fiziki pəncərə boşluqları, rəflər, işıqlar, parça üzlük, masalar, qanadlar və bulud qatından ibarət Three.js səhnəsini qurur. Model A320 tipli nümayiş kabinəsidir. Konkret aviaşirkətin ölçülmüş salon planı və ya fotoçəkilişi istifadə edilməyib.
+24 sıra və A–F düzülüşü ilə 144 yer modelləşdirilib. `src/shared/model.ts` sxem, sifariş və kamera üçün vahid koordinat mənbəyidir. `src/features/cabin/scene.ts` fiziki pəncərə boşluqları, rəflər, işıqlar, parça üzlük, masalar, qanadlar və bulud qatından ibarət Three.js səhnəsini qurur. Model A320 tipli nümayiş kabinəsidir. Konkret aviaşirkətin ölçülmüş salon planı və ya fotoçəkilişi istifadə edilməyib.
 
 Oturacağı seçib **Oturacaqdan 3D baxış** düyməsinə toxunun. Barmaqla və ya siçanla ətrafa baxın, oxlarla başqa yerə keçin. 360° düyməsi ön görünüşlə pəncərə görünüşü arasında keçid edir. Bron edilmiş və başqa sinfə aid yerlərə baxmaq mümkündür. Sifariş seçilmiş sinifdəki boş yerlər üçün təsdiqlənir. Biznes ilk iki sıradır, əlavə ayaq yeri 10-cu sıradadır. Kamera hər yerin göz səviyyəsində yerləşir. Qanad və ön oturacaq məsafəsi eyni səhnədə perspektivlə dəyişir.
 
