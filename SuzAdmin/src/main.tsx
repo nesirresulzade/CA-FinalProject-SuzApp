@@ -1,13 +1,22 @@
-import { StrictMode, useEffect, useState, type FormEvent } from "react";
+import { Passengers, api } from "./pages/Passengers";
+import {
+  StrictMode,
+  useCallback,
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
   Plane,
   ChartColumn,
   Users,
+  Contact,
   ScrollText,
   LogOut,
-  CalendarDays,
+  PlaneTakeoff,
   Menu,
   X,
   Eye,
@@ -21,12 +30,13 @@ import { Avatar, Dialog } from "./components/UI";
 import { Overview, Flights, Revenue } from "./pages/Overview";
 import { FlightPage, TicketPage } from "./pages/Flight";
 import { Team, MemberPage, ActivityPage } from "./pages/Team";
-import { day, flights, reservations } from "./data/flights";
+import { flights, reservations } from "./data/flights";
 import { readData, type Activity } from "./data/team";
 const menu = [
   ["overview", "İcmal", LayoutDashboard],
   ["flights", "Uçuşlar", Plane],
   ["revenue", "Gəlir və tələbat", ChartColumn],
+  ["passengers", "Sərnişinlər", Contact],
   ["team", "Əməkdaşlar", Users],
   ["activity", "Fəaliyyət jurnalı", ScrollText],
 ] as const;
@@ -38,46 +48,69 @@ function Brand() {
     </div>
   );
 }
-const demoEmail = "nermin@suz.example",
-  demoPass = "SuzDemo26";
-function Login({ enter }: { enter: () => void }) {
+function Login({ enter }: { enter: (token: string, email: string) => void }) {
+  const [busy, wait] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    if (data.get("email") === demoEmail && data.get("password") === demoPass)
-      enter();
-    else setError("Demo hesabın e-poçtunu və şifrəsini yoxlayın.");
+    if (busy) return;
+    const data = new FormData(e.currentTarget),
+      email = String(data.get("email")).trim();
+    wait(true);
+    setError("");
+    try {
+      const r = await fetch(api + "/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: data.get("password") }),
+      });
+      if (!r.ok) {
+        setError(
+          r.status === 429
+            ? "Bir dəqiqə sonra yenidən cəhd edin."
+            : "Admin hesabını və şifrəni yoxlayın.",
+        );
+        return;
+      }
+      const { accessToken } = await r.json();
+      enter(accessToken, email);
+    } catch {
+      setError("Serverlə əlaqə qurulmadı.");
+    } finally {
+      wait(false);
+    }
   }
   return (
     <div className="login">
       <aside>
         <Brand />
         <div className="scene">
-          <img src="/route.svg" alt="" />
-          <div>
-            <label>Süz / Əməliyyatlar</label>
-            <strong>GYD → IST</strong>
-            <label>Bakı — İstanbul</label>
+          <div className="airports">
+            <div>
+              <strong>GYD</strong>Bakı
+            </div>
+            <div className="path">
+              <Plane size={28} />
+            </div>
+            <div>
+              <strong>IST</strong>İstanbul
+            </div>
+          </div>
+          <div className="login-caption">
+            <PlaneTakeoff size={18} />
+            J2 075 <span /> Airbus A320
           </div>
         </div>
-        <span>Süz · İdarəetmə paneli</span>
       </aside>
       <main>
         <form onSubmit={submit}>
-          <img src="/brand.svg" alt="Süz" />
+          <Brand />
           <h1>Admin girişi</h1>
           <p>İdarəetmə panelinə daxil olun.</p>
           <label>
             E-poçt
-            <input
-              type="email"
-              name="email"
-              autoComplete="off"
-              required
-              defaultValue={demoEmail}
-            />
+            <input type="email" name="email" autoComplete="off" required />
           </label>
           <label>
             Şifrə
@@ -87,7 +120,6 @@ function Login({ enter }: { enter: () => void }) {
                 type={visible ? "text" : "password"}
                 autoComplete="off"
                 required
-                defaultValue={demoPass}
               />
               <button
                 type="button"
@@ -100,13 +132,9 @@ function Login({ enter }: { enter: () => void }) {
             </span>
           </label>
           {error && <div role="alert">{error}</div>}
-          <button className="btn primary">
+          <button disabled={busy} className="btn primary">
             Daxil ol <ArrowRight size={18} />
           </button>
-          <button type="button" className="btn" onClick={enter}>
-            Demo hesabla daxil ol
-          </button>
-          <small>Demo rejimi · Real hesab məlumatları daxil etməyin.</small>
         </form>
       </main>
     </div>
@@ -114,14 +142,35 @@ function Login({ enter }: { enter: () => void }) {
 }
 function App() {
   const [data, setData] = useState(readData);
-  const [logged, setLogged] = useState(
-    () => sessionStorage.getItem("suz.admin.demo") === "active",
-  );
+  const [token, setToken] = useState(""),
+    [email, setEmail] = useState("");
+  const logged = !!token;
+  const expire = useCallback(() => setToken(""), []);
+  useEffect(() => {
+    if (!logged) return;
+    const id = setTimeout(() => setToken(""), 30 * 60 * 1000);
+    return () => clearTimeout(id);
+  }, [logged]);
   const [hash, setHash] = useState(location.hash);
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const closeMenu = useRef<HTMLButtonElement>(null);
   const [logout, setLogout] = useState(false);
   const [page, id, seat] = hash.slice(1).split("/");
-  const user = data.team[0];
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 991px)");
+    const shut = () => {
+      if (wide.matches) setOpen(false);
+    };
+    wide.addEventListener("change", shut);
+    closeMenu.current?.focus();
+    return () => {
+      wide.removeEventListener("change", shut);
+      toggle.current?.focus();
+    };
+  }, [open]);
+  const user = { name: email.split("@")[0], role: "Admin" };
   const section = ["flight", "ticket"].includes(page)
     ? "flights"
     : page === "member"
@@ -146,7 +195,7 @@ function App() {
   const record: Activity = (action, detail, member) => {
     const now = new Date();
     const entry = {
-      actor: user.name,
+      actor: user.name || "Admin",
       action,
       detail,
       time: now.toTimeString().slice(0, 5),
@@ -159,24 +208,30 @@ function App() {
       logs: [entry, ...prev.logs].slice(0, 300),
     }));
   };
-  function session(value: boolean) {
+  function session(value: boolean, newToken = "", address = "") {
     record(
       value ? "Panelə giriş" : "Paneldən çıxış",
       value ? "İdarəetmə sessiyası açıldı" : "Sessiya bağlandı",
     );
-    if (value) sessionStorage.setItem("suz.admin.demo", "active");
-    else sessionStorage.removeItem("suz.admin.demo");
+    if (!value && token)
+      void fetch(api + "/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+      }).catch(() => {});
     setOpen(false);
     setLogout(false);
-    setLogged(value);
+    setToken(newToken);
+    setEmail(address);
     location.hash = value ? "overview" : "login";
   }
-  if (!logged) return <Login enter={() => session(true)} />;
+  if (!logged) return <Login enter={(t, email) => session(true, t, email)} />;
   const flight = flights.find((f) => f.id === id);
   const member = data.team.find((m) => m.id === id);
   const ticket = flight && seat ? reservations(flight).get(seat) : null;
   function screen() {
     switch (page) {
+      case "passengers":
+        return <Passengers token={token} expire={expire} />;
       case "flights":
         return <Flights />;
       case "flight":
@@ -204,7 +259,12 @@ function App() {
     }
   }
   return (
-    <div className="shell">
+    <div
+      className="shell"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) setOpen(false);
+      }}
+    >
       {open && (
         <button
           className="scrim"
@@ -216,6 +276,7 @@ function App() {
         <header>
           <Brand />
           <button
+            ref={closeMenu}
             className="icon-button mobile"
             aria-label="Bağla"
             onClick={() => setOpen(false)}
@@ -223,8 +284,8 @@ function App() {
             <X />
           </button>
         </header>
-        <label>İdarəetmə paneli</label>
-        <nav>
+
+        <nav aria-label="İdarəetmə paneli">
           {menu.map(([key, text, Icon]) => (
             <a
               key={key}
@@ -249,29 +310,32 @@ function App() {
               <small>{user.role}</small>
             </div>
           </div>
-          <button onClick={() => setLogout(true)}>
+          <button
+            aria-label="Hesabdan çıx"
+            title="Hesabdan çıx"
+            onClick={() => setLogout(true)}
+          >
             <LogOut size={18} />
-            Hesabdan çıx
+            <span>Hesabdan çıx</span>
           </button>
         </div>
       </aside>
-      <main className="main">
+      <main className="main" inert={open}>
         <header className="topbar">
           <div>
             <button
+              ref={toggle}
+              aria-expanded={open}
               className="mobile icon-button"
               aria-label="Menyu"
               onClick={() => setOpen(true)}
             >
               <Menu />
             </button>
-            <span>Süz Admin</span>
-            <i>/</i>
             <b>{active[1]}</b>
           </div>
           <div>
-            <CalendarDays size={16} />
-            {day}
+            <Brand />
           </div>
         </header>
         <div className="content" key={hash}>

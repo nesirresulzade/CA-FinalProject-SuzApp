@@ -190,6 +190,7 @@ export function ActivityPage({
           <Search size={18} />
           <input
             type="search"
+            aria-label="Jurnalda axtar"
             placeholder="Jurnalda axtar"
             value={q}
             onChange={(e) => setQ(e.target.value)}

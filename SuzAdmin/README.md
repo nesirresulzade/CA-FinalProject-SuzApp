@@ -5,7 +5,16 @@ React, TypeScript və Vite ilə qurulan veb idarəetmə paneli. Mobil tətbiqdə
 ## Başlatma
 Node.js 22.12 və ya daha yeni 22.x versiyası ilə bu qovluqda ilk quraşdırma üçün `npm ci`, işlətmək üçün `npm run dev` istifadə edin. `npm run build` TypeScript yoxlamasını aparır və istehsal paketini dist qovluğuna yazır.
 
-## Demo
-Daxil olmaq üçün hazır formadan və ya **Demo hesabla daxil ol** düyməsindən istifadə edin. İcmaldakı J2 075 reysindən kabin xəritəsinə keçin. 12A yeri SZ-8306 biletini açır. Digər rezerv edilmiş yerlərdə nümunə sərnişinlər göstərilir.
+## Hesab və sərnişinlər
 
-05 dekabr 2026 hesabatındakı göstəricilər Figma nümunəsidir. Şəhər üzrə hesabat orta qiymətdən hesablanır. Bilet detalları ayrıca nümunələrdir. Rol və giriş statusu dəyişiklikləri ilə son 300 audit qeydi həmin brauzerdə saxlanır. Demo sessiya tab bağlanana və ya çıxış edilənə qədər açıq qalır. Real giriş nəzarəti, aviaşirkət API-si və mobil tətbiqlə sinxronizasiya qoşulmayıb. Real şifrə daxil etməyin.
+Miqrasiyaları tətbiq edilmiş SuzFlightsDev bazası lazımdır. İlk Admin hesabı üçün SuzBackend qovluğunda bir dəfə bu əmri işlədin.
+
+    dotnet run --project src/Suz.Api --no-launch-profile -- --create-admin
+
+Yeni e-poçt və şifrəni konsolda daxil edin. Mövcud sərnişin hesabı adminə çevrilmir. Sonra həmin qovluqda API-ni başladın.
+
+    dotnet run --project src/Suz.Api --launch-profile http
+
+Panel üçün standart API ünvanı http://localhost:5001 ünvanıdır. Başqa server üçün VITE_API_URL təyin edin. Lokal sınaqdan kənarda HTTPS istifadə edin. Sessiya 30 dəqiqə və ya səhifə yenilənənə qədər yaddaşda qalır.
+
+Sərnişinlər bölməsi API-dən mobil hesabları oxuyur. Uçuşlar, gəlir və komanda səhifələri hələ nümunə məlumatlarla işləyir. Əməkdaş ekranındakı lokal rol dəyişikliyi serverdə səlahiyyət vermir.

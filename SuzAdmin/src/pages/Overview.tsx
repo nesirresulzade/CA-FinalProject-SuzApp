@@ -50,11 +50,17 @@ function FlightTable({
         <table className="flight-table">
           <thead>
             <tr>
-              {["Reys", "Marşrut", "Uçuş saatı", "Qapı", "Status", ""].map(
-                (k) => (
-                  <th key={k}>{k}</th>
-                ),
-              )}
+              {[
+                "Reys",
+                "Marşrut",
+                "Uçuş saatı",
+                "Qapı",
+                "Doluluq",
+                "Status",
+                "",
+              ].map((k) => (
+                <th key={k}>{k}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -66,7 +72,12 @@ function FlightTable({
               >
                 <td>
                   <a href={"#flight/" + f.id}>
-                    <Plane size={16} />
+                    <span
+                      className={"airline " + f.code.split(" ")[0]}
+                      aria-hidden="true"
+                    >
+                      <Plane size={17} />
+                    </span>
                     {f.code}
                   </a>
                 </td>
@@ -75,7 +86,19 @@ function FlightTable({
                   <small>{trip(f)}</small>
                 </td>
                 <td>{f.time}</td>
-                <td>{f.gate}</td>
+                <td>
+                  <span className="gate">{f.gate}</span>
+                </td>
+                <td>
+                  <div className="load">
+                    <progress
+                      max={capacity}
+                      value={f.sold}
+                      aria-label={f.code + " doluluğu"}
+                    />
+                    {percent((f.sold / capacity) * 100)}
+                  </div>
+                </td>
                 <td>
                   <Status value={f.status} />
                 </td>
@@ -94,38 +117,84 @@ function FlightTable({
   );
 }
 function Chart() {
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const points = sales.map((v, i) => [i * 100, 100 - v]);
+  const path = points
+    .map(([x, y], i) =>
+      i
+        ? "C" +
+          (x - 60) +
+          " " +
+          points[i - 1][1] +
+          " " +
+          (x - 40) +
+          " " +
+          y +
+          " " +
+          x +
+          " " +
+          y
+        : "M" + x + " " + y,
+    )
+    .join(" ");
   return (
-    <div className="card sales">
+    <section className="card sales">
       <header>
-        <h2>Satış qrafiki</h2>
-        <span className="muted">Bilet sayı</span>
+        <h2>Bilet satışı</h2>
+        <span className="muted">Son 7 gün</span>
       </header>
-      <div
-        className="plot"
-        role="img"
-        aria-label={days
-          .map((d, i) => d + " " + sales[i] + " bilet")
-          .join(", ")}
-      >
-        {[100, 50, 0].map((n) => (
-          <div key={n} className="grid-line" style={{ bottom: n + "%" }}>
+      <div className="plot" aria-label="Günlər üzrə bilet satışı">
+        {[0, 25, 50, 75, 100].map((n) => (
+          <div className="grid-line" key={n} style={{ bottom: n + "%" }}>
             <span>{n}</span>
           </div>
         ))}
-        {sales.map((count, i) => (
-          <div
-            className="bar-wrap"
-            key={days[i]}
-            title={days[i] + " · " + count + " bilet"}
+        <svg
+          viewBox="0 0 600 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor="#4388f9" stopOpacity=".33" />
+              <stop offset="1" stopColor="#4388f9" stopOpacity=".015" />
+            </linearGradient>
+          </defs>
+          <path d={path + " L600 100H0Z"} fill="url(#salesFill)" />
+          <path
+            d={path}
+            fill="none"
+            stroke="var(--action)"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+            strokeLinecap="round"
+          />
+        </svg>
+        {sales.map((n, i) => (
+          <button
+            key={i}
+            aria-label={days[i] + ", " + n + " bilet"}
+            className={"point" + (highlight === i ? " highlight" : "")}
+            onPointerEnter={() => setHighlight(i)}
+            onPointerLeave={() => setHighlight(null)}
+            onFocus={() => setHighlight(i)}
+            onBlur={() => setHighlight(null)}
+            onClick={() => setHighlight(i)}
+            style={{
+              left: (i * 100) / (sales.length - 1) + "%",
+              bottom: n + "%",
+            }}
           >
-            <div className="bar" style={{ height: count + "%" }}>
-              <b>{count}</b>
-            </div>
-            <small>{days[i]}</small>
-          </div>
+            <b>{n}</b>
+          </button>
+        ))}
+        {days.map((d, i) => (
+          <small key={d} style={{ left: (i * 100) / (sales.length - 1) + "%" }}>
+            {d}
+          </small>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 export function Overview() {
@@ -166,17 +235,39 @@ export function Overview() {
       <div className="charts">
         <Chart />
         <a className="card next-flight" href={"#flight/" + next.id}>
-          <img src="/window.svg" alt="" />
+          <img src="/horizon.jpg" alt="" />
           <div>
-            <label>Növbəti uçuş</label>
-            <h2>{route(next)}</h2>
-            <p>{trip(next)}</p>
-            <span>
-              {next.code} · {next.time} · {next.gate}
-            </span>
-            <strong>
-              Reysə bax <ArrowUpRight size={17} />
-            </strong>
+            <div className="spread">
+              <span>Növbəti uçuş</span>
+              <ArrowUpRight size={21} />
+            </div>
+            <div className="airports">
+              <div>
+                <strong>{next.from}</strong>
+                {cities[next.from]}
+              </div>
+              <div className="path">
+                <Plane size={23} />
+              </div>
+              <div>
+                <strong>{next.to}</strong>
+                {cities[next.to]}
+              </div>
+            </div>
+            <div className="manifest">
+              <div>
+                Reys<b>{next.code}</b>
+              </div>
+              <div>
+                Uçuş<b>{next.time}</b>
+              </div>
+              <div>
+                Qapı<b>{next.gate}</b>
+              </div>
+              <span>
+                Reysə bax <ChevronRight size={16} />
+              </span>
+            </div>
           </div>
         </a>
       </div>
@@ -230,6 +321,7 @@ export function Flights() {
         <Search size={18} />
         <input
           type="search"
+          aria-label="Reys, şəhər və ya qapı axtar"
           placeholder="Reys, şəhər və ya qapı axtar"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -295,12 +387,17 @@ export function Revenue() {
             {percent((100 * rows[0].count) / sold)}
           </div>
         </section>
-        <section className="card">
+        <section className="card distribution">
           <h2>Gəlirin bölgüsü</h2>
           <p>Təyinat şəhəri üzrə satış məbləği</p>
+          <div className="shares" aria-hidden="true">
+            {rows.map((r) => (
+              <span key={r.name} style={{ flex: r.count }} />
+            ))}
+          </div>
           {rows.map((r) => (
             <div key={r.name} className="line">
-              <span>{r.name}</span>
+              <span className="key">{r.name}</span>
               <b>{money(avg * r.count)}</b>
             </div>
           ))}
