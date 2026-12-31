@@ -9,6 +9,13 @@ using Suz.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+var origins = builder.Configuration.GetSection("ClientOrigins").Get<string[]>()
+    ?? (builder.Environment.IsDevelopment()
+        ? ["http://localhost:5173", "http://localhost:8081", "http://localhost:4173",
+           "http://127.0.0.1:5173", "http://127.0.0.1:8081", "http://127.0.0.1:4173"]
+        : Array.Empty<string>());
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));
 builder.Services.AddOpenApi(SuzOpenApi.Configure);
 builder.Services.AddDbContext<SuzDbContext>();
 builder.Services.AddPassengerAuthentication();
@@ -36,6 +43,12 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("sql");
 
 var app = builder.Build();
 
+if (args.Contains("--create-admin"))
+{
+    await AdminSetup.CreateAsync(app.Services);
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -57,6 +70,7 @@ else
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRouting();
+app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<PassengerSessionMiddleware>();
