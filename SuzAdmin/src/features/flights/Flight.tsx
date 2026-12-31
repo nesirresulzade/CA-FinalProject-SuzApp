@@ -1,17 +1,19 @@
+import {
+  reservations,
+  seats,
+  type Booking,
+} from "../../api/tickets/mockTickets";
 import { useState } from "react";
 import { Plane, ArrowRight, Armchair } from "lucide-react";
-import { Heading, Status } from "../components/UI";
+import { Heading, Status } from "../../shared/ui/UI";
 import {
   capacity,
   cities,
   day,
   money,
-  reservations,
   route,
-  seats,
   type Flight,
-  type Booking,
-} from "../data/flights";
+} from "../../api/flights/mockFlights";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (

@@ -1,18 +1,7 @@
-import { useState, useEffect } from "react";
-import { Search, RefreshCw } from "lucide-react";
-import { Avatar, Heading, Status } from "../components/UI";
+import { usePassengers } from "./usePassengers";
 
-export const api =
-  (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/$/, "") +
-  "/api/v1/admin";
-type Passenger = {
-  id: string;
-  displayName: string;
-  email: string;
-  lastLoginUtc: string | null;
-  isActive: boolean;
-};
-type List = { total: number; items: Passenger[] };
+import { Search, RefreshCw } from "lucide-react";
+import { Avatar, Heading, Status } from "../../shared/ui/UI";
 
 export function Passengers({
   token,
@@ -21,39 +10,10 @@ export function Passengers({
   token: string;
   expire: () => void;
 }) {
-  const [q, search] = useState(""),
-    [page, change] = useState(1),
-    [revision, refresh] = useState(0);
-  const [data, set] = useState<List | null>(null),
-    [error, fail] = useState(false);
-  useEffect(() => {
-    const c = new AbortController();
-    set(null);
-    fail(false);
-    const t = setTimeout(async () => {
-      try {
-        const r = await fetch(
-          api +
-            "/passengers?" +
-            new URLSearchParams({ page: String(page), q: q.trim() }),
-          { signal: c.signal, headers: { Authorization: "Bearer " + token } },
-        );
-        if (r.status === 401 || r.status === 403) {
-          expire();
-          return;
-        }
-        if (!r.ok) throw Error();
-        const list: List = await r.json();
-        if (!c.signal.aborted) set(list);
-      } catch {
-        if (!c.signal.aborted) fail(true);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(t);
-      c.abort();
-    };
-  }, [q, page, revision, token, expire]);
+  const { q, search, page, change, refresh, data, error } = usePassengers(
+    token,
+    expire,
+  );
   return (
     <>
       <Heading
