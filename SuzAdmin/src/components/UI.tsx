@@ -1,5 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-react";
+import { day } from "../data/flights";
+import {
+  CalendarDays,
+  ArrowLeft,
+  ChevronRight,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 export function Heading({
   title,
   subtitle,
@@ -23,7 +30,13 @@ export function Heading({
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      {children}
+      {children ??
+        (!back && (
+          <div className="report-date">
+            <CalendarDays size={17} />
+            {day}
+          </div>
+        ))}
     </section>
   );
 }
@@ -43,8 +56,8 @@ export function Stat({
   return (
     <div className={"card stat " + tone}>
       <div className="stat-top">
+        <Icon size={17} />
         {label}
-        <Icon size={19} />
       </div>
       <strong>{value}</strong>
       <p>{caption}</p>

@@ -28,21 +28,21 @@
   width: 12px !important;
   height: 12px !important;
   border-radius: 4px !important;
-  background: #dae6df !important;
+  background: #dfeafa !important;
 }
 .legend span:nth-child(2):before {
-  background: #39776f !important;
+  background: #405b89 !important;
 }
 .legend span:last-child:before {
   background: var(--lime) !important;
 }
 .plane-body {
   border-radius: 155px 64px 64px 155px;
-  border: 2px solid #dae6df;
+  border: 2px solid #dfeafa;
   padding: 23px 36px 23px 82px;
-  min-width: 835px;
+  min-width: 940px;
   margin-top: 22px;
-  background: #f5f8f6;
+  background: #f5f8ff;
   position: relative;
 }
 .nose {
@@ -50,7 +50,7 @@
   left: 23px;
   top: calc(50% - 16px);
   transform: rotate(-135deg);
-  color: var(--green);
+  color: var(--action);
 }
 .rows {
   display: flex;
@@ -67,22 +67,22 @@
 }
 .seat-row button {
   width: 100%;
-  height: 29px;
-  background: #dae6df;
+  height: 32px;
+  background: #dfeafa;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   text-align: center;
   box-shadow: inset -3px 0 #0001;
 }
 .seat-row .booked {
   color: white;
-  background: #39776f;
+  background: #405b89;
 }
 .seat-row button[aria-pressed="true"] {
   background: var(--lime);
   color: var(--ink);
-  outline: 2px solid #6daa3d;
+  outline: 2px solid #018974;
 }
 .seat-row button:hover {
   box-shadow: 0 0 0 2px var(--ink);
@@ -116,7 +116,9 @@
   align-items: start;
 }
 .ticket-grid .pass {
-  background: var(--ink) url(/pass.svg) center/cover;
+  background:
+    linear-gradient(105deg, #051c43f2, #082452a3),
+    url(/horizon.jpg) center/cover;
   color: white;
   padding: 30px;
 }
@@ -188,8 +190,8 @@
   align-items: center;
 }
 .role-list button[aria-pressed="true"] {
-  background: #eff9e6;
-  border-color: #74ab58;
+  background: var(--pale);
+  border-color: var(--action);
 }
 .profile .person {
   margin-bottom: 18px;
@@ -201,7 +203,7 @@
 .switch {
   width: 45px;
   padding: 4px;
-  background: #d4dfd9;
+  background: #aebed3;
   border-radius: 18px;
 }
 .switch:before {
@@ -213,7 +215,7 @@
   background: white;
 }
 .switch[aria-checked="true"] {
-  background: var(--green);
+  background: var(--action);
 }
 .switch[aria-checked="true"]:before {
   margin-left: auto;
@@ -244,11 +246,13 @@ dialog::backdrop {
 }
 .login {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.12fr 1fr;
   min-height: 100dvh;
 }
 .login aside {
-  background: var(--ink);
+  background:
+    linear-gradient(0deg, #051733c9, transparent 55%, #04205269),
+    url(/horizon.jpg) 45% center / cover;
   padding: clamp(32px, 4vw, 72px);
   display: flex;
   flex-direction: column;
@@ -266,9 +270,19 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
 }
-.login form > img {
-  width: 54px;
-  margin-bottom: 29px;
+.login main {
+  background: #fff;
+}
+.login form .brand {
+  color: var(--ink);
+  margin-bottom: 30px;
+}
+.login form .brand img {
+  filter: brightness(0) saturate(100%) invert(23%) sepia(81%) saturate(3503%)
+    hue-rotate(219deg) brightness(91%);
+}
+.login .password input {
+  padding-right: 58px;
 }
 .login form > p {
   margin: 10px 0 30px;
@@ -293,7 +307,7 @@ dialog::backdrop {
 .password button {
   position: absolute;
   right: 10px;
-  top: 9px;
+  top: 4px;
 }
 .login .btn {
   height: 51px;
@@ -306,26 +320,78 @@ dialog::backdrop {
 .login [role="alert"] {
   color: #9a3926;
 }
+
 .scene {
-  position: relative;
-  align-self: center;
-  width: min(100%, 58vh, 560px);
-  border-radius: 28px;
-  overflow: hidden;
-}
-.scene img {
-  display: block;
-  width: 100%;
-}
-.scene > div {
-  position: absolute;
-  inset: 8% 6% 17%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   color: white;
+  max-width: 480px;
+}
+.scene .airports {
+  margin-bottom: 28px;
 }
 .scene strong {
-  font-size: clamp(34px, 4.5vw, 72px);
-  letter-spacing: -2px;
+  font-size: clamp(36px, 4vw, 64px);
+  letter-spacing: -0.05em;
+}
+.login-caption {
+  font-size: 15px;
+  font-weight: 550;
+}
+.login-caption span {
+  height: 14px;
+  width: 1px;
+  background: #ffffff88;
+  margin: 0 6px;
+}
+.login .primary {
+  margin-top: 6px;
+}
+.login input {
+  min-width: 0;
+}
+.login form label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fact label,
+.pass > header label {
+  font-size: 13px;
+}
+.pass > header label {
+  color: var(--lime);
+}
+.stat .icon-button {
+  padding: 0;
+}
+.permissions div {
+  border-color: var(--action);
+}
+.permissions div:nth-child(2) {
+  border-color: #099883;
+}
+.permissions div:nth-child(3) {
+  border-color: #8254d6;
+}
+.permissions div:nth-child(4) {
+  border-color: #f19d44;
+}
+tbody tr:nth-child(3n + 2) .avatar {
+  background: #d7f4ed;
+  color: #006655;
+}
+tbody tr:nth-child(3n + 3) .avatar {
+  background: #efe6ff;
+  color: #6930ac;
+}
+.role-list button:hover {
+  border-color: var(--action);
+}
+.switch[aria-checked="true"]:before {
+  transform: translateX(18px);
+  margin: 0;
+}
+.switch:before {
+  transition: transform 0.2s;
+}
+.role-list button {
+  gap: 10px;
 }
