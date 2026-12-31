@@ -18,3 +18,7 @@ Yeni e-poçt və şifrəni konsolda daxil edin. Mövcud sərnişin hesabı admin
 Panel üçün standart API ünvanı http://localhost:5001 ünvanıdır. Başqa server üçün VITE_API_URL təyin edin. Lokal sınaqdan kənarda HTTPS istifadə edin. Sessiya 30 dəqiqə və ya səhifə yenilənənə qədər yaddaşda qalır.
 
 Sərnişinlər bölməsi API-dən mobil hesabları oxuyur. Uçuşlar, gəlir və komanda səhifələri hələ nümunə məlumatlarla işləyir. Əməkdaş ekranındakı lokal rol dəyişikliyi serverdə səlahiyyət vermir.
+
+## Kod strukturu
+
+`src/app` naviqasiyanı birləşdirir. Ekranlar və onların vəziyyəti `src/features` daxilindədir. `src/api/core/client.ts` HTTP sorğularını göndərir. `src/api/login`, `src/api/logout` və `src/api/passengers` real .NET API-yə bağlıdır. Digər bölmələr öz qovluqlarındakı mock fayllarından oxuyur. Admin hesabları açıq qeydiyyatla yaradılmır.
