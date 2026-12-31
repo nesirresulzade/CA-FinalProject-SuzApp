@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, writeFile } from "node:fs/promises";
 const { outputFiles } = await build({
-  entryPoints: ["src/cabin/scene.ts"],
+  entryPoints: ["src/features/cabin/scene.ts"],
   bundle: true,
   write: false,
   minify: true,

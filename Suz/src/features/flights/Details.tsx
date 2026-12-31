@@ -1,0 +1,105 @@
+import React from "react";
+import { Pressable, View, ScrollView } from "react-native";
+import { Card, C, s, T } from "../../shared/ui/ui";
+import { Glyph } from "../../shared/ui/Scenery";
+
+import { Header, RouteCard } from "../../shared/ui/FlightUI";
+import type { Journey } from "../../app/useJourney";
+import { airports } from "../../api/airports/mockAirports";
+import { stopLabel, dateLabel, fares, fareFee } from "../../shared/model";
+
+export function Details({
+  back,
+  here,
+  there,
+  legDate,
+  flight,
+  fare,
+  setFare,
+}: Pick<
+  Journey,
+  "back" | "here" | "there" | "legDate" | "flight" | "fare" | "setFare"
+>) {
+  return (
+    <>
+      <Header back={back} title={"Uçuş detalları"} />
+      <RouteCard
+        from={here}
+        to={there}
+        info={[dateLabel(legDate), flight.code, stopLabel(flight.direct)].join(
+          "   ·   ",
+        )}
+      />
+      <Card>
+        {[here, there].map((code, i) => (
+          <View key={code} style={[s.row, { gap: 13 }]}>
+            <T size={18} bold>
+              {i ? flight.end : flight.start}
+            </T>
+            <View
+              style={{
+                width: 10,
+                height: 10,
+                borderWidth: 2,
+                borderColor: C.action,
+                backgroundColor: i ? C.action : C.white,
+                borderRadius: 6,
+              }}
+            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T bold>{airports[code]}</T>
+              <T size={13} color={C.muted}>
+                {i ? "Beynəlxalq terminal" : "Terminal 1 · Airbus A320"}
+              </T>
+            </View>
+          </View>
+        ))}
+      </Card>
+      <T size={23} bold>
+        Tarif seçimi
+      </T>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 10 }}
+      >
+        {fares.map((f, i) => (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: fare === f }}
+            key={f}
+            onPress={() => setFare(f)}
+          >
+            <Card
+              color={fare === f ? C.ink : "white"}
+              style={{
+                width: 171,
+                minHeight: 150,
+                justifyContent: "space-between",
+              }}
+            >
+              <View style={s.spread}>
+                <T color={fare === f ? "white" : C.ink} size={20} bold>
+                  {f}
+                </T>
+                {fare === f && <Glyph name="check" color={C.lime} />}
+              </View>
+              <T color={fare === f ? "white" : C.muted} size={13}>
+                {
+                  [
+                    "10 kq əl yükü\nÖdənişli oturacaq",
+                    "23 kq baqaj\nStandart oturacaq",
+                    "Baqaj və oturacaq\nBiletin qaytarılması",
+                  ][i]
+                }
+              </T>
+              <T bold color={fare === f ? C.lime : C.ink}>
+                {flight.price + fareFee(f)} ₼
+              </T>
+            </Card>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </>
+  );
+}
