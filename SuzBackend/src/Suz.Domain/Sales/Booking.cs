@@ -31,6 +31,7 @@ public sealed class Ticket
     public decimal SeatFee { get; init; }
     public decimal Tax { get; init; }
     public decimal Total => BasePrice + Supplement + SeatFee + Tax;
+    public bool Refundable { get; init; }
     public bool Occupied { get; set; } = true;
     public DateTimeOffset? Issued { get; set; }
     public DateTimeOffset? Cancelled { get; set; }

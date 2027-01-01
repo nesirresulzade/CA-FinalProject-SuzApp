@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Suz.Domain.Flights;
 using Suz.Domain.Pricing;
+using Microsoft.EntityFrameworkCore;
+using Suz.Infrastructure.Persistence;
 
 namespace Suz.Api.Controllers.Shared;
 
 [ApiController]
 [Tags("Kabin və tariflər")]
 [Route("api/v1")]
-public sealed class TravelCatalogController : ControllerBase
+public sealed class TravelCatalogController(SuzDbContext db) : ControllerBase
 {
     // Flight inventory changes independently of the physical layout.
     [HttpGet("layouts/" + Suz144Layout.Code)]
@@ -16,7 +18,9 @@ public sealed class TravelCatalogController : ControllerBase
             s.Cabin.ToString(), s.Position.ToString(), s.ExtraLegroom)).ToArray());
 
     [HttpGet("fares")]
-    public FareCatalog Fares() => new("AZN", [FareRule.Light, FareRule.Standard, FareRule.Flex]);
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<FareCatalog> Fares(CancellationToken ct) =>
+        new("AZN", await db.Fares.AsNoTracking().OrderBy(r => r.AddOn).ThenBy(r => r.Code).ToListAsync(ct));
 }
 
 public sealed record CabinPlan(string Code, int Version, IReadOnlyList<SeatInfo> Seats);

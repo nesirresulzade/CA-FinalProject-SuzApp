@@ -31,8 +31,10 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
         var previous = await Mine.SingleOrDefaultAsync(b => b.Id == input.Id, ct);
         if (previous != null) return previous.RequestHash == hash && previous.State == BookingState.Held && previous.Expires > now
             ? Ok(new { previous.Id, previous.Expires, previous.Total }) : Conflict();
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        var fares = await db.Fares.AsNoTracking().ToDictionaryAsync(f => f.Code, ct);
         var ids = input.Legs.Select(l => l.FlightId).ToArray();
-        var flights = await db.Flights.Where(f => ids.Contains(f.Id) && f.Origin.Active && f.Destination.Active)
+        var flights = await db.Flights.Where(f => ids.Contains(f.Id) && !f.Archived && f.Origin.Active && f.Destination.Active)
             .ToDictionaryAsync(f => f.Id, ct);
         if (flights.Count != ids.Length || flights.Values.Any(f => f.Boarding <= now)) return Conflict();
         var first = flights[ids[0]];
@@ -46,21 +48,24 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
         };
         foreach (var leg in input.Legs)
         {
+            if (!fares.TryGetValue(leg.Fare, out var rule)) return Conflict();
+            if (leg.FareVersion != null && leg.FareVersion != rule.Version ||
+                leg.FlightVersion != null && leg.FlightVersion != Convert.ToBase64String(flights[leg.FlightId].Version))
+                return Conflict(new { code = "OFFER_CHANGED" });
             for (var i = 0; i < leg.Seats.Length; i++)
             {
                 var person = input.People[i];
-                var price = Purchase.Quote(flights[leg.FlightId], leg.Seats[i], input.Cabin, leg.Fare);
+                var price = Purchase.Quote(flights[leg.FlightId], leg.Seats[i], input.Cabin, rule);
                 if (price == null) return BadRequest();
                 booking.Tickets.Add(new Ticket {
                     FlightId = leg.FlightId, Sequence = booking.Tickets.Count, Seat = leg.Seats[i],
                     Name = $"{person.Name.Trim()} {person.Surname.Trim()}",
                     PassengerProtected = protector.Protect(JsonSerializer.Serialize(person)),
-                    Fare = leg.Fare, BasePrice = price.Base, Supplement = price.Fare, SeatFee = price.Seat, Tax = price.Tax
+                    Fare = leg.Fare, Refundable = rule.Refundable, BasePrice = price.Base, Supplement = price.Fare, SeatFee = price.Seat, Tax = price.Tax
                 });
             }
         }
         if (booking.Total != input.Total) return Conflict();
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Retire expired orders before inserting into the filtered unique seat index.
         await db.Bookings.Where(b => b.State == BookingState.Held && b.Expires <= now)
             .ExecuteUpdateAsync(s => s.SetProperty(b => b.State, BookingState.Released), ct);

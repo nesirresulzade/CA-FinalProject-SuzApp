@@ -19,7 +19,7 @@ public static class ApiHost
                    "http://127.0.0.1:5173", "http://127.0.0.1:8081", "http://127.0.0.1:4173"]
                 : Array.Empty<string>());
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));
+            policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST", "PUT", "DELETE")));
         builder.Services.AddOpenApi(SuzOpenApi.Configure);
         builder.Services.AddDbContext<SuzDbContext>();
         builder.Services.AddPassengerAuthentication();

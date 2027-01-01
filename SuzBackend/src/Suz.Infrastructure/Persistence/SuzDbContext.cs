@@ -10,6 +10,7 @@ public sealed class SuzDbContext(DbContextOptions<SuzDbContext> options) : DbCon
     public DbSet<SuzUser> Users => Set<SuzUser>();
     public DbSet<Airport> Airports => Set<Airport>();
 
+    public DbSet<Suz.Domain.Pricing.FareRule> Fares => Set<Suz.Domain.Pricing.FareRule>();
     public DbSet<ScheduledFlight> Flights => Set<ScheduledFlight>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
