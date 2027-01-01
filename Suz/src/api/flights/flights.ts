@@ -14,6 +14,7 @@ export type Flight = {
   arrival: string;
   duration: number;
   direct: boolean;
+  delayed: boolean;
   start: string;
   end: string;
   price: number;

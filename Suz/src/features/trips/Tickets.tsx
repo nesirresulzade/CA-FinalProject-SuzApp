@@ -5,7 +5,7 @@ import { Glyph } from "../../shared/ui/Scenery";
 import { Btn, Card, C, s, T, Tabs, feedback } from "../../shared/ui/ui";
 import { Header, Notice, RouteCard } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { dateLabel, boardingTime, stopLabel } from "../../shared/model";
+import { dateLabel, stopLabel } from "../../shared/model";
 
 import { PassQR, printPass } from "./pass";
 function Info({ label, value }: { label: string; value: string }) {
@@ -25,7 +25,8 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 export function BoardingPass({ current }: Pick<Journey, "current">) {
-  const boarding = boardingTime(current.time);
+  if (current.cancelled) return <T>Bilet ləğv edilib.</T>;
+  const boarding = current.boarding.slice(11, 16);
   return (
     <>
       <View style={[s.row, { paddingVertical: 8 }]}>
@@ -42,7 +43,7 @@ export function BoardingPass({ current }: Pick<Journey, "current">) {
         info={[
           dateLabel(current.date),
           current.flight,
-          stopLabel(current.direct),
+          current.delayed ? "Gecikir" : stopLabel(current.direct),
         ].join("   ·   ")}
       />
       <Card
@@ -144,7 +145,7 @@ export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
           {current.name} · Oturacaq {current.seat}
         </T>
         <T>
-          Minik {boardingTime(current.time)} / Qapı {current.gate ?? "—"}
+          Minik {current.boarding.slice(11, 16)} / Qapı {current.gate ?? "—"}
         </T>
       </Card>
     </>
@@ -196,7 +197,7 @@ export function Trips({
                 info={[
                   dateLabel(t.date),
                   t.flight,
-                  stopLabel(t.direct),
+                  t.delayed ? "Gecikir" : stopLabel(t.direct),
                   t.seat,
                 ].join(" · ")}
               />

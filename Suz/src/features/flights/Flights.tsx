@@ -226,6 +226,7 @@ export function Results({
               ]}
             >
               <T color={f.direct ? "#067361" : C.muted} size={14} bold>
+                {f.delayed ? "Gecikir · " : ""}
                 {stopLabel(f.direct)}
               </T>
               <View style={s.row}>

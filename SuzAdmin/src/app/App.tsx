@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Avatar, Dialog } from "../shared/ui/UI";
 import { Overview } from "../features/overview/Overview";
+import { FlightStatus } from "../features/flights/FlightStatus";
 import { FlightPage, TicketPage } from "../features/flights/Flight";
 import { Team } from "../features/team/Team";
 
@@ -103,12 +104,17 @@ export function App() {
           if (page === "ticket" && booking && !booking.held)
             return <TicketPage booking={booking} />;
           return (
-            <FlightPage
-              flight={flight}
-              bookings={bookings}
-              seats={seats}
-              seat={seat}
-            />
+            <>
+              {user.role !== "Support" && flight.status !== "Uçub" && (
+                <FlightStatus flight={flight} token={token} done={op.reload} />
+              )}
+              <FlightPage
+                flight={flight}
+                bookings={bookings}
+                seats={seats}
+                seat={seat}
+              />
+            </>
           );
         }
         return (

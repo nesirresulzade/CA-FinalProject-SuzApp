@@ -90,7 +90,7 @@ export function Actions({
     case "pass":
       action = (
         <>
-          <Download current={current} />
+          {!current.cancelled && <Download current={current} />}
           <Btn secondary onPress={() => root("home")}>
             Ana səhifəyə qayıt
           </Btn>
