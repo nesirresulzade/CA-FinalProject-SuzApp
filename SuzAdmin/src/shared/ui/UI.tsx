@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { day } from "../../api/flights/mockFlights";
+import { day } from "../../api/flights/flights";
 import {
   CalendarDays,
   ArrowLeft,

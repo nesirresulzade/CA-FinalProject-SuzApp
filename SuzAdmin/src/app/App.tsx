@@ -1,5 +1,6 @@
 import { Login } from "../features/auth/Login";
-import { useTeam } from "../features/team/useTeam";
+import { useOperations } from "../features/flights/useOperations";
+import { CreateForm } from "../features/team/CreateForm";
 import { useAdminSession } from "../features/auth/useAdminSession";
 import { Brand } from "../shared/ui/Brand";
 import { Passengers } from "../features/passengers/Passengers";
@@ -20,8 +21,6 @@ import { Avatar, Dialog } from "../shared/ui/UI";
 import { Overview } from "../features/overview/Overview";
 import { FlightPage, TicketPage } from "../features/flights/Flight";
 import { Team } from "../features/team/Team";
-import { reservations } from "../api/tickets/mockTickets";
-import { flights } from "../api/flights/mockFlights";
 
 import { Flights } from "../features/flights/Flights";
 import { Revenue } from "../features/revenue/Revenue";
@@ -37,7 +36,7 @@ const menu = [
 ] as const;
 export function App() {
   const { token, email, logged, expire, enter, leave } = useAdminSession();
-  const { data, record } = useTeam(email.split("@")[0]);
+
   const [hash, setHash] = useState(location.hash);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -57,13 +56,9 @@ export function App() {
       toggle.current?.focus();
     };
   }, [open]);
-  const user = { name: email.split("@")[0], role: "Admin" };
-  const section = ["flight", "ticket"].includes(page)
-    ? "flights"
-    : page === "member"
-      ? "team"
-      : page;
-  const active = menu.find(([key]) => key === section) ?? menu[0];
+  const op = useOperations(token, expire, page, id);
+  const user = { name: op.me?.displayName || email, role: op.me?.role || "" };
+  const active = menu.find(([key]) => key === op.active) ?? menu[0];
   useEffect(() => {
     const change = () => {
       setHash(location.hash);
@@ -77,7 +72,6 @@ export function App() {
     document.title = "Süz Admin · " + (logged ? active[1] : "Giriş");
   }, [logged, active]);
   function closeSession() {
-    record("Paneldən çıxış", "Sessiya bağlandı");
     setOpen(false);
     setLogout(false);
     leave();
@@ -87,41 +81,83 @@ export function App() {
       <Login
         enter={(token, address, expiresIn) => {
           enter(token, address, expiresIn);
-          record("Panelə giriş", "İdarəetmə sessiyası açıldı");
         }}
       />
     );
-  const flight = flights.find((f) => f.id === id);
-  const member = data.team.find((m) => m.id === id);
-  const ticket = flight && seat ? reservations(flight).get(seat) : null;
   function screen() {
-    switch (page) {
+    if (op.error) return <p role="alert">{op.error}</p>;
+    const loading = <p>Yüklənir…</p>;
+    const { flights, seats, team } = op;
+    switch (op.active) {
       case "passengers":
         return <Passengers token={token} expire={expire} />;
-      case "flights":
-        return <Flights />;
-      case "flight":
-        return flight ? (
-          <FlightPage flight={flight} seat={seat} />
-        ) : (
-          <Flights />
+      case "flights": {
+        if (!flights || !seats) return loading;
+        const flight = flights.find((f) => f.id === id);
+        if (flight) {
+          if (!op.manifest) return loading;
+          const bookings = new Map(
+            op.manifest.map((b) => [b.seat, { ...flight, ...b }]),
+          );
+          const booking = bookings.get(seat);
+          if (page === "ticket" && booking && !booking.held)
+            return <TicketPage booking={booking} />;
+          return (
+            <FlightPage
+              flight={flight}
+              bookings={bookings}
+              seats={seats}
+              seat={seat}
+            />
+          );
+        }
+        return (
+          <>
+            <label>
+              Uçuş tarixi · Bakı vaxtı{" "}
+              <input
+                type="date"
+                value={op.date}
+                onChange={(e) => e.target.value && op.setDate(e.target.value)}
+              />
+            </label>
+            {user.role !== "Support" && (
+              <CreateForm token={token} flight done={op.reload} />
+            )}
+            <Flights flights={flights} capacity={seats.length} />
+          </>
         );
-      case "ticket":
-        return ticket ? <TicketPage booking={ticket} /> : <Flights />;
+      }
       case "revenue":
-        return <Revenue />;
-      case "team":
-        return <Team team={data.team} />;
-      case "member":
+        return op.report ? <Revenue report={op.report} /> : loading;
+      case "team": {
+        if (!team) return loading;
+        const member = team.find((m) => m.id === id);
         return member ? (
-          <MemberPage member={member} record={record} />
+          <MemberPage member={member} record={op.record} />
         ) : (
-          <Team team={data.team} />
+          <>
+            <CreateForm token={token} flight={false} done={op.reload} />
+            <Team team={team} />
+          </>
         );
+      }
       case "activity":
-        return <ActivityPage logs={data.logs} team={data.team} />;
+        return op.logs && team ? (
+          <ActivityPage logs={op.logs} team={team} />
+        ) : (
+          loading
+        );
       default:
-        return <Overview />;
+        return flights && seats && op.series ? (
+          <Overview
+            flights={flights}
+            series={op.series}
+            capacity={seats.length}
+          />
+        ) : (
+          loading
+        );
     }
   }
   return (
@@ -152,21 +188,21 @@ export function App() {
         </header>
 
         <nav aria-label="İdarəetmə paneli">
-          {menu.map(([key, text, Icon]) => (
-            <a
-              key={key}
-              aria-current={key === active[0] ? "page" : undefined}
-              href={"#" + key}
-              onClick={() => {
-                setOpen(false);
-                if (key === "revenue" && page !== key)
-                  record("Hesabata baxış", "Gəlir və tələbat · Günlük hesabat");
-              }}
-            >
-              <Icon size={19} />
-              {text}
-            </a>
-          ))}
+          {menu
+            .filter(([k]) => op.allowed.includes(k))
+            .map(([key, text, Icon]) => (
+              <a
+                key={key}
+                aria-current={key === active[0] ? "page" : undefined}
+                href={"#" + key}
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                <Icon size={19} />
+                {text}
+              </a>
+            ))}
         </nav>
         <div className="account">
           <div className="person">

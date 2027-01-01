@@ -1,4 +1,3 @@
-import { sales, days } from "../../api/overview/mockSales";
 import { FlightTable } from "../flights/FlightTable";
 import { useState } from "react";
 import {
@@ -11,17 +10,18 @@ import {
   ChartPie,
 } from "lucide-react";
 import { Heading, Stat } from "../../shared/ui/UI";
-import {
-  capacity,
-  cities,
-  flights,
-  percent,
-  sold,
-} from "../../api/flights/mockFlights";
+import { type Flight, percent } from "../../api/flights/flights";
 
-function Chart() {
+function Chart({
+  series,
+}: {
+  series: import("../../api/overview/overview").Sales;
+}) {
+  const sales = series.map((x) => x.count),
+    days = series.map((x) => x.day),
+    max = Math.max(4, Math.ceil(Math.max(...sales) / 4) * 4);
   const [highlight, setHighlight] = useState<number | null>(null);
-  const points = sales.map((v, i) => [i * 100, 100 - v]);
+  const points = sales.map((v, i) => [i * 100, 100 - (v * 100) / max]);
   const path = points
     .map(([x, y], i) =>
       i
@@ -49,7 +49,7 @@ function Chart() {
       <div className="plot" aria-label="Günlər üzrə bilet satışı">
         {[0, 25, 50, 75, 100].map((n) => (
           <div className="grid-line" key={n} style={{ bottom: n + "%" }}>
-            <span>{n}</span>
+            <span>{(n * max) / 100}</span>
           </div>
         ))}
         <svg
@@ -85,7 +85,7 @@ function Chart() {
             onClick={() => setHighlight(i)}
             style={{
               left: (i * 100) / (sales.length - 1) + "%",
-              bottom: n + "%",
+              bottom: (n * 100) / max + "%",
             }}
           >
             <b>{n}</b>
@@ -100,8 +100,17 @@ function Chart() {
     </section>
   );
 }
-export function Overview() {
-  const next = flights[0];
+export function Overview({
+  flights,
+  series,
+  capacity,
+}: {
+  flights: Flight[];
+  series: import("../../api/overview/overview").Sales;
+  capacity: number;
+}) {
+  const sold = flights.reduce((n, f) => n + f.sold, 0);
+  const next = flights.find((f) => f.status !== "Uçub");
   return (
     <>
       <Heading
@@ -112,7 +121,7 @@ export function Overview() {
         <Stat
           label="Bu gün uçuşlar"
           value={flights.length}
-          caption="4 gediş · 1 gəliş"
+          caption="Bakı vaxtı ilə"
           icon={PlaneTakeoff}
         />
         <Stat
@@ -123,58 +132,66 @@ export function Overview() {
         />
         <Stat
           label="Orta doluluq"
-          value={percent((100 * sold) / (capacity * flights.length))}
-          caption="5 reysin ortalaması"
+          value={percent((100 * sold) / Math.max(1, capacity * flights.length))}
+          caption="Bütün reyslər üzrə"
           icon={ChartPie}
         />
         <Stat
           label="Gecikən reyslər"
           value={flights.filter((f) => f.status === "Gecikir").length}
-          caption="VF 182 · Bakı → Ankara"
+          caption="Cari vəziyyət"
           tone="warning"
           icon={Clock3}
         />
       </div>
       <div className="charts">
-        <Chart />
-        <a className="card next-flight" href={"#flight/" + next.id}>
-          <img src="/horizon.jpg" alt="" />
-          <div>
-            <div className="spread">
-              <span>Növbəti uçuş</span>
-              <ArrowUpRight size={21} />
+        <Chart series={series} />
+        {!next ? (
+          <section className="card">Bu gün üçün növbəti uçuş yoxdur.</section>
+        ) : (
+          <a className="card next-flight" href={"#flight/" + next.id}>
+            <img src="/horizon.jpg" alt="" />
+            <div>
+              <div className="spread">
+                <span>Növbəti uçuş</span>
+                <ArrowUpRight size={21} />
+              </div>
+              <div className="airports">
+                <div>
+                  <strong>{next.from}</strong>
+                  {next.origin}
+                </div>
+                <div className="path">
+                  <Plane size={23} />
+                </div>
+                <div>
+                  <strong>{next.to}</strong>
+                  {next.destination}
+                </div>
+              </div>
+              <div className="manifest">
+                <div>
+                  Reys<b>{next.code}</b>
+                </div>
+                <div>
+                  Uçuş<b>{next.time}</b>
+                </div>
+                <div>
+                  Qapı<b>{next.gate}</b>
+                </div>
+                <span>
+                  Reysə bax <ChevronRight size={16} />
+                </span>
+              </div>
             </div>
-            <div className="airports">
-              <div>
-                <strong>{next.from}</strong>
-                {cities[next.from]}
-              </div>
-              <div className="path">
-                <Plane size={23} />
-              </div>
-              <div>
-                <strong>{next.to}</strong>
-                {cities[next.to]}
-              </div>
-            </div>
-            <div className="manifest">
-              <div>
-                Reys<b>{next.code}</b>
-              </div>
-              <div>
-                Uçuş<b>{next.time}</b>
-              </div>
-              <div>
-                Qapı<b>{next.gate}</b>
-              </div>
-              <span>
-                Reysə bax <ChevronRight size={16} />
-              </span>
-            </div>
-          </div>
-        </a>
+          </a>
+        )}
       </div>
-      <FlightTable short items={flights.slice(0, 3)} />
+      <FlightTable
+        capacity={capacity}
+        short
+        items={flights.filter((f) => f.status !== "Uçub").slice(0, 3)}
+      />
     </>
   );
 }

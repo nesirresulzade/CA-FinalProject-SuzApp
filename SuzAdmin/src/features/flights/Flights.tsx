@@ -2,9 +2,15 @@ import { FlightTable } from "./FlightTable";
 import { useState } from "react";
 import { Clock3, Plane, Users, Search } from "lucide-react";
 import { Heading, Stat } from "../../shared/ui/UI";
-import { flights, route, states, trip } from "../../api/flights/mockFlights";
+import { type Flight, route, states, trip } from "../../api/flights/flights";
 
-export function Flights() {
+export function Flights({
+  flights,
+  capacity,
+}: {
+  flights: Flight[];
+  capacity: number;
+}) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const clean = (s: string) =>
@@ -20,7 +26,7 @@ export function Flights() {
     <>
       <Heading
         title="Uçuşlar"
-        subtitle="05 dekabr üçün uçuş cədvəli və reyslərin cari vəziyyəti."
+        subtitle="Seçilmiş tarix üçün uçuş cədvəli və reyslərin cari vəziyyəti."
       />
       <div className="stats filter-stats">
         {["", ...states].map((s, i) => (
@@ -38,9 +44,10 @@ export function Flights() {
                   "Cədvələ uyğun",
                   "Minik davam edir",
                   "Vaxt dəyişikliyi",
+                  "Uçuş başlayıb",
                 ][i]
               }
-              icon={[Plane, Clock3, Users, Clock3][i]}
+              icon={[Plane, Clock3, Users, Clock3, Plane][i]}
               tone={i === 3 ? "warning" : ""}
             />
           </button>
@@ -56,7 +63,7 @@ export function Flights() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <FlightTable items={filtered} />
+      <FlightTable capacity={capacity} items={filtered} />
     </>
   );
 }

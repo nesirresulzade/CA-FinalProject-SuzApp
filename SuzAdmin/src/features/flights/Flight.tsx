@@ -1,19 +1,8 @@
-import {
-  reservations,
-  seats,
-  type Booking,
-} from "../../api/tickets/mockTickets";
+import { type Booking } from "../../api/tickets/tickets";
 import { useState } from "react";
 import { Plane, ArrowRight, Armchair } from "lucide-react";
 import { Heading, Status } from "../../shared/ui/UI";
-import {
-  capacity,
-  cities,
-  day,
-  money,
-  route,
-  type Flight,
-} from "../../api/flights/mockFlights";
+import { money, route, type Flight } from "../../api/flights/flights";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -25,27 +14,33 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 export function FlightPage({
   flight: f,
+  bookings,
+  seats,
   seat,
 }: {
   flight: Flight;
+  bookings: Map<string, Booking>;
+  seats: string[];
   seat?: string;
 }) {
-  const bookings = reservations(f);
+  const capacity = seats.length;
   const [selected, select] = useState(
-    seat && bookings.has(seat) ? seat : f.seat,
+    seat && bookings.has(seat)
+      ? seat
+      : (bookings.keys().next().value ?? seats[0]),
   );
   const booking = bookings.get(selected);
-  const pct = Math.round((f.sold * 100) / capacity);
+  const pct = Math.round((bookings.size * 100) / capacity);
   return (
     <>
       <Heading
-        title={f.code + " / " + cities[f.from] + " → " + cities[f.to]}
-        subtitle={day + " · Uçuş detalları"}
+        title={f.code + " / " + f.origin + " → " + f.destination}
+        subtitle={f.departure.slice(0, 10) + " · Uçuş detalları"}
         back="#flights"
       />
       <div className="card facts">
         <Fact label="Marşrut" value={route(f)} />
-        <Fact label="Təyyarə" value="Airbus A320" />
+        <Fact label="Təyyarə" value={f.aircraft} />
         <Fact label="Uçuş" value={f.time} />
         <Fact label="Qapı" value={f.gate} />
         <Status value={f.status} />
@@ -65,7 +60,7 @@ export function FlightPage({
               <Plane size={28} />
             </div>
             <div className="rows">
-              {Array.from({ length: 24 }, (_, i) => (
+              {Array.from({ length: seats.length / 6 }, (_, i) => (
                 <div className="seat-row" key={i}>
                   {seats.slice(i * 6, i * 6 + 6).map((s, j) => (
                     <div key={s}>
@@ -99,8 +94,8 @@ export function FlightPage({
             <div style={{ width: pct + "%" }} />
           </div>
           <div className="spread">
-            <span>{f.sold} rezerv edilib</span>
-            <span>{capacity - f.sold} boş</span>
+            <span>{bookings.size} rezerv edilib</span>
+            <span>{capacity - bookings.size} boş</span>
           </div>
         </section>
         <section className="card reservation">
@@ -111,12 +106,14 @@ export function FlightPage({
               <p>
                 {booking.ref} · {selected} · {booking.fare}
               </p>
-              <a
-                className="btn primary"
-                href={"#ticket/" + f.id + "/" + selected}
-              >
-                Bileti aç <ArrowRight size={17} />
-              </a>
+              {!booking.held && (
+                <a
+                  className="btn primary"
+                  href={"#ticket/" + f.id + "/" + selected}
+                >
+                  Bileti aç <ArrowRight size={17} />
+                </a>
+              )}
             </>
           ) : (
             <>
@@ -130,24 +127,15 @@ export function FlightPage({
   );
 }
 export function TicketPage({ booking: b }: { booking: Booking }) {
-  const fare = { Light: 0, Standard: 36, Flex: 96 }[b.fare];
-  const business = parseInt(b.seat) <= 2;
-  const extra =
-    b.fare === "Flex"
-      ? 0
-      : business
-        ? 45
-        : parseInt(b.seat) === 10
-          ? 24
-          : b.fare === "Standard"
-            ? 0
-            : 12;
+  const fare = b.supplement,
+    extra = b.seatFee,
+    business = parseInt(b.seat) <= 2;
   return (
     <>
       <Heading
         back={"#flight/" + b.id + "/" + b.seat}
         title={b.ref}
-        subtitle={"Sifariş detalları · " + day}
+        subtitle={"Sifariş detalları · " + b.departure.slice(0, 10)}
       />
       <div className="split ticket-grid">
         <div className="stack">
@@ -159,14 +147,14 @@ export function TicketPage({ booking: b }: { booking: Booking }) {
             <div className="airports">
               <div>
                 <strong>{b.from}</strong>
-                {cities[b.from]}
+                {b.origin}
               </div>
               <div className="path">
                 <Plane size={28} />
               </div>
               <div>
                 <strong>{b.to}</strong>
-                {cities[b.to]}
+                {b.destination}
               </div>
             </div>
             <div className="facts">
@@ -195,8 +183,8 @@ export function TicketPage({ booking: b }: { booking: Booking }) {
             Bilet: b.price,
             "Tarif əlavəsi": fare,
             "Oturacaq seçimi": extra,
-            Vergilər: 24,
-            Yekun: b.price + fare + extra + 24,
+            Vergilər: b.tax,
+            Yekun: b.price + fare + extra + b.tax,
           }).map(([k, v]) => (
             <div className="line" key={k}>
               {k}

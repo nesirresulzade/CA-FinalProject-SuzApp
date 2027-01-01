@@ -1,4 +1,4 @@
-import { revenueReport } from "../../api/revenue/mockRevenue";
+import { type RevenueData } from "../../api/revenue/revenue";
 
 import {
   ChartNoAxesCombined,
@@ -7,10 +7,10 @@ import {
   Ticket,
 } from "lucide-react";
 import { Heading, Stat } from "../../shared/ui/UI";
-import { money, percent, sold } from "../../api/flights/mockFlights";
+import { money, percent } from "../../api/flights/flights";
 
-export function Revenue() {
-  const { avg, rows } = revenueReport();
+export function Revenue({ report }: { report: RevenueData }) {
+  const { avg, rows, total, sold } = report;
   return (
     <>
       <Heading
@@ -21,8 +21,8 @@ export function Revenue() {
         <Stat
           label="Ümumi gəlir"
           icon={ChartNoAxesCombined}
-          value={money(sold * avg)}
-          caption="5 reys üzrə bilet satışı"
+          value={money(total)}
+          caption="Geri ödənişlər çıxılıb"
         />
         <Stat
           label="Satılmış oturacaq"
@@ -52,27 +52,31 @@ export function Revenue() {
               </div>
             </div>
           ))}
-          <div className="top-route">
-            <PlaneTakeoff size={18} /> Ən çox tələbat · {rows[0].name} ·{" "}
-            {percent((100 * rows[0].count) / sold)}
-          </div>
+          {!rows.length ? (
+            <p>Satış yoxdur.</p>
+          ) : (
+            <div className="top-route">
+              <PlaneTakeoff size={18} /> Ən çox tələbat · {rows[0].name} ·{" "}
+              {percent((100 * rows[0].count) / sold)}
+            </div>
+          )}
         </section>
         <section className="card distribution">
           <h2>Gəlirin bölgüsü</h2>
           <p>Təyinat şəhəri üzrə satış məbləği</p>
           <div className="shares" aria-hidden="true">
             {rows.map((r) => (
-              <span key={r.name} style={{ flex: r.count }} />
+              <span key={r.name} style={{ flex: r.amount }} />
             ))}
           </div>
           {rows.map((r) => (
             <div key={r.name} className="line">
               <span className="key">{r.name}</span>
-              <b>{money(avg * r.count)}</b>
+              <b>{money(r.amount)}</b>
             </div>
           ))}
           <div className="line total">
-            Yekun <strong>{money(avg * sold)}</strong>
+            Yekun <strong>{money(total)}</strong>
           </div>
         </section>
       </div>
