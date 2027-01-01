@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useResource } from "../../api/core/useResource";
 
 import { today, flightsPath, type Flight } from "../../api/flights/flights";
-import { seatsPath, type Reservation } from "../../api/tickets/tickets";
+import { seatsPath, type CabinSnapshot } from "../../api/tickets/tickets";
 import { reportPath, type RevenueData } from "../../api/revenue/revenue";
 import { overviewPath, type Sales } from "../../api/overview/overview";
 import type { Entry, Member } from "../../api/team/team";
@@ -16,11 +16,14 @@ export function useOperations(
 ) {
   const [date, setDate] = useState(today),
     [v, set] = useState(0);
+  const [retryVersion, retry] = useState(0);
   const reload = () => set((n) => n + 1);
   const me = useResource<{ id: string; role: string; displayName: string }>(
     "/me",
     token,
     expire,
+    retryVersion,
+    0,
   );
   const role = me?.value?.role;
   const allowed =
@@ -50,6 +53,8 @@ export function useOperations(
         : page;
   const active = allowed.includes(section) ? section : allowed[0];
   const isFlight = active === "flights" || active === "overview";
+  const detail = active === "flights" && !!id;
+  const [revision, refresh] = useState(0);
   const list = useResource<Flight[]>(
     isFlight
       ? active === "flights" && id
@@ -59,26 +64,33 @@ export function useOperations(
     token,
     expire,
     v,
+    detail ? 0 : 20000,
   );
   const plan = useResource<{ seats: { code: string }[] }>(
-    isFlight ? "/layouts/SUZ-144" : "",
+    isFlight && !detail ? "/layouts/SUZ-144" : "",
     token,
     expire,
+    retryVersion,
+    0,
   );
-  const manifest = useResource<Reservation[]>(
-    active === "flights" && id ? seatsPath(id) : "",
+  const manifest = useResource<CabinSnapshot>(
+    detail ? seatsPath(id) : "",
     token,
     expire,
+    revision,
+    0,
   );
   const report = useResource<RevenueData>(
     active === "revenue" ? reportPath : "",
     token,
     expire,
+    retryVersion,
   );
   const chart = useResource<Sales>(
     active === "overview" ? overviewPath : "",
     token,
     expire,
+    retryVersion,
   );
   const staff = useResource<Member[]>(
     active === "team" || active === "activity" ? "/members" : "",
@@ -90,6 +102,7 @@ export function useOperations(
     active === "activity" ? auditPath : "",
     token,
     expire,
+    retryVersion,
   );
   return {
     error: [me, list, plan, manifest, report, chart, staff, logs].find(
@@ -105,6 +118,13 @@ export function useOperations(
     logs: logs?.value,
     seats: plan?.value?.seats.map((s) => s.code),
     manifest: manifest?.value,
+    refreshing: manifest?.loading,
+    retry: () => {
+      retry((n) => n + 1);
+      reload();
+      refresh((n) => n + 1);
+    },
+    refreshSeats: () => refresh((n) => n + 1),
     date,
     setDate,
     reload,

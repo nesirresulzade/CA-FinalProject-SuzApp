@@ -1,5 +1,5 @@
-import { type Booking } from "../../api/tickets/tickets";
-import { useState } from "react";
+import { type Booking, type CabinSnapshot } from "../../api/tickets/tickets";
+
 import { Plane, ArrowRight, Armchair } from "lucide-react";
 import { Heading, Status } from "../../shared/ui/UI";
 import { money, route, type Flight } from "../../api/flights/flights";
@@ -12,25 +12,23 @@ function Fact({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+const labels = { available: "Boş", held: "Müvəqqəti bron", sold: "Satılıb" };
 export function FlightPage({
   flight: f,
-  bookings,
-  seats,
-  seat,
+  cabin,
+  refresh,
+  refreshing,
 }: {
   flight: Flight;
-  bookings: Map<string, Booking>;
-  seats: string[];
-  seat?: string;
+  cabin: CabinSnapshot;
+  refresh: () => void;
+  refreshing?: boolean;
 }) {
+  const { seats } = cabin;
   const capacity = seats.length;
-  const [selected, select] = useState(
-    seat && bookings.has(seat)
-      ? seat
-      : (bookings.keys().next().value ?? seats[0]),
-  );
-  const booking = bookings.get(selected);
-  const pct = Math.round((bookings.size * 100) / capacity);
+  const occupied = seats.filter((s) => s.status !== "available");
+  const held = occupied.filter((s) => s.status === "held").length;
+  const pct = Math.round((occupied.length * 100) / capacity);
   return (
     <>
       <Heading
@@ -50,8 +48,8 @@ export function FlightPage({
           <h2>Kabin xəritəsi</h2>
           <div className="legend">
             <span>Boş</span>
-            <span>Rezerv edilib</span>
-            <span>Seçilmiş</span>
+            <span>Satılıb</span>
+            <span>Müvəqqəti bron</span>
           </div>
         </header>
         <div className="scroll">
@@ -63,21 +61,16 @@ export function FlightPage({
               {Array.from({ length: seats.length / 6 }, (_, i) => (
                 <div className="seat-row" key={i}>
                   {seats.slice(i * 6, i * 6 + 6).map((s, j) => (
-                    <div key={s}>
+                    <div key={s.code}>
                       {j === 3 && <small>{i + 1}</small>}
-                      <button
-                        aria-label={
-                          s +
-                          " · " +
-                          (bookings.has(s) ? "Rezerv edilib" : "Boş")
-                        }
-                        title={s}
-                        onClick={() => select(s)}
-                        className={bookings.has(s) ? "booked" : ""}
-                        aria-pressed={selected === s}
+                      <span
+                        role="img"
+                        aria-label={s.code + " · " + labels[s.status]}
+                        title={s.code + " · " + labels[s.status]}
+                        className={"seat-cell " + s.status}
                       >
-                        {s.slice(-1)}
-                      </button>
+                        {s.code.slice(-1)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -88,39 +81,55 @@ export function FlightPage({
       </section>
       <div className="split">
         <section className="card capacity">
-          <h2>Kabin doluluğu</h2>
+          <div className="manage-bar">
+            <h2>Kabin doluluğu</h2>
+            <button className="btn" disabled={refreshing} onClick={refresh}>
+              {refreshing ? "Yenilənir…" : "Yenilə"}
+            </button>
+          </div>
+          <small>
+            Son yoxlama ·{" "}
+            {new Date(cabin.asOf).toLocaleTimeString("az-AZ", {
+              timeZone: "Asia/Baku",
+            })}{" "}
+            · Bakı vaxtı
+          </small>
           <strong>{pct}%</strong>
           <div className="track">
             <div style={{ width: pct + "%" }} />
           </div>
           <div className="spread">
-            <span>{bookings.size} rezerv edilib</span>
-            <span>{capacity - bookings.size} boş</span>
+            <span>{occupied.length - held} satılıb</span>
+            <span>{held} bron</span>
+            <span>{capacity - occupied.length} boş</span>
           </div>
         </section>
         <section className="card reservation">
-          <h2>{booking ? "Seçilmiş sifariş" : "Boş oturacaq"}</h2>
-          {booking ? (
-            <>
-              <h3>{booking.name}</h3>
-              <p>
-                {booking.ref} · {selected} · {booking.fare}
-              </p>
-              {!booking.held && (
-                <a
-                  className="btn primary"
-                  href={"#ticket/" + f.id + "/" + selected}
-                >
-                  Bileti aç <ArrowRight size={17} />
-                </a>
-              )}
-            </>
-          ) : (
-            <>
-              <h3>{selected}</h3>
-              <p>Bu oturacaq üçün rezervasiya yoxdur.</p>
-            </>
+          <h2>Bronlar və biletlər · {occupied.length}</h2>
+          {!occupied.length && (
+            <p>
+              Bu reysdə bron və satılmış bilet yoxdur. Bütün {capacity} yer
+              boşdur.
+            </p>
           )}
+          {occupied.map((place) => (
+            <div className="line" key={place.code}>
+              <b>{place.code}</b>
+              {place.status === "sold" ? (
+                <>
+                  <span>{place.ticket.name}</span>
+                  <a
+                    className="next"
+                    href={"#ticket/" + f.id + "/" + place.code}
+                  >
+                    Bileti aç <ArrowRight size={16} />
+                  </a>
+                </>
+              ) : (
+                <span>Müvəqqəti bron</span>
+              )}
+            </div>
+          ))}
         </section>
       </div>
     </>
