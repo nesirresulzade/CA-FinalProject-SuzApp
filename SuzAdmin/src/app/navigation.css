@@ -1,0 +1,76 @@
+.account .person b {
+  display: block;
+  max-width: min(160px, 47vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-toggle {
+  display: none;
+}
+.nav-links {
+  display: grid;
+  gap: 6px;
+}
+@media (min-width: 991px) {
+  .sidebar nav {
+    gap: clamp(15px, 1.8vw, 30px);
+  }
+  .nav-group {
+    position: relative;
+  }
+  .nav-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #c1d1eb;
+    font-size: 14px;
+    font-weight: 540;
+    height: 100%;
+    position: relative;
+  }
+  .nav-toggle:hover,
+  .nav-toggle[aria-expanded="true"],
+  .nav-toggle[data-active="true"] {
+    color: white;
+  }
+  .nav-toggle[data-active="true"] {
+    box-shadow: inset 0 -3px var(--lime);
+  }
+  .nav-toggle[data-active="true"] svg:first-child {
+    color: var(--lime);
+  }
+  .nav-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .nav-toggle[aria-expanded="false"] + .nav-links {
+    display: none;
+  }
+  .nav-links {
+    position: absolute;
+    top: calc(100% - 5px);
+    right: 0;
+    min-width: 224px;
+    background: white;
+    padding: 8px;
+    border: 1px solid #dbe4f1;
+    border-radius: 16px;
+    box-shadow: 0 14px 38px #0b214c24;
+    z-index: 8;
+    gap: 2px;
+  }
+  .sidebar .nav-links a {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    color: var(--ink);
+  }
+  .sidebar .nav-links a:is(:hover, [aria-current]),
+  .sidebar .nav-links a[aria-current] svg {
+    background: #eff5ff;
+    color: #174abe;
+  }
+  .sidebar .nav-links a[aria-current]:after {
+    display: none;
+  }
+}

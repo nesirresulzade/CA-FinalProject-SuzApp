@@ -3,23 +3,13 @@ import { useOperations } from "../features/flights/useOperations";
 import { Airports } from "../features/catalog/Airports";
 import { Fares } from "../features/catalog/Fares";
 import { FlightEditor, Archive } from "../features/flights/FlightEditor";
-import { MapPin, Tags } from "lucide-react";
+import { menu, Navigation } from "./Navigation";
 import { useAdminSession } from "../features/auth/useAdminSession";
 import { Brand } from "../shared/ui/Brand";
 import { Passengers } from "../features/passengers/Passengers";
 import { useEffect, useState, useRef } from "react";
 
-import {
-  LayoutDashboard,
-  Plane,
-  ChartColumn,
-  Users,
-  Contact,
-  ScrollText,
-  LogOut,
-  Menu,
-  X,
-} from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { Avatar, Dialog } from "../shared/ui/UI";
 import { Overview } from "../features/overview/Overview";
 import { FlightStatus } from "../features/flights/FlightStatus";
@@ -30,16 +20,6 @@ import { Flights } from "../features/flights/Flights";
 import { Revenue } from "../features/revenue/Revenue";
 import { MemberPage } from "../features/team/MemberPage";
 import { ActivityPage } from "../features/activity/ActivityPage";
-const menu = [
-  ["overview", "İcmal", LayoutDashboard],
-  ["flights", "Uçuşlar", Plane],
-  ["airports", "Hava limanları", MapPin],
-  ["fares", "Tariflər", Tags],
-  ["revenue", "Gəlir və tələbat", ChartColumn],
-  ["passengers", "Sərnişinlər", Contact],
-  ["team", "Əməkdaşlar", Users],
-  ["activity", "Fəaliyyət jurnalı", ScrollText],
-] as const;
 export function App() {
   const { token, email, logged, expire, enter, leave } = useAdminSession();
 
@@ -274,23 +254,11 @@ export function App() {
           </button>
         </header>
 
-        <nav aria-label="İdarəetmə paneli">
-          {menu
-            .filter(([k]) => op.allowed.includes(k))
-            .map(([key, text, Icon]) => (
-              <a
-                key={key}
-                aria-current={key === active[0] ? "page" : undefined}
-                href={"#" + key}
-                onClick={() => {
-                  setOpen(false);
-                }}
-              >
-                <Icon size={19} />
-                {text}
-              </a>
-            ))}
-        </nav>
+        <Navigation
+          current={active[0]}
+          allowed={op.allowed}
+          close={() => setOpen(false)}
+        />
         <div className="account">
           <div className="person">
             <Avatar name={user.name} />
