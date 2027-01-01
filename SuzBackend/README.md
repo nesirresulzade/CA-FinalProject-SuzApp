@@ -98,3 +98,9 @@ Qeydiyyat üçün ASP.NET Core Identity istifadə olunur. Ən azı 8 simvol, bö
 Hava limanlarının axtarışı `cat.Airports` cədvəlindən aktiv qeydləri oxuyur. İlk migration tətbiq ediləndən sonra GYD, IST, TBS və ESB kodları görünməlidir.
 
 `Suz.Domain` daxilində SUZ-144 kabin planı və bir sərnişinin bir istiqamət üzrə Light, Standard və Flex qiymət hesabı var. Yer mövcudluğu və rezervasiya ayrıca reys üzrə idarə olunacaq.
+
+## API inteqrasiya sınağı
+
+SuzBackend qovluğunda `dotnet run --project tests/Suz.Api.Smoke` əmri SQL Express-də yalnız sınaq üçün unikal baza yaradır, migration-ları tətbiq edir və sonda həmin bazanı silir. Windows hesabına baza yaratmaq icazəsi lazımdır. API ayrıca boş portda başladılır. Sınaq mobil və admin sessiyalarını, rolların ayrılmasını, çıxışdan sonra tokenləri və ortaq kataloqu yoxlayır.
+
+Ortaq kataloq üçün `GET /api/v1/layouts/SUZ-144` və `GET /api/v1/fares` istifadə olunur. Kabin planında konkret reysin boş yerləri göstərilmir. `GET /api/v1/admin/me` aktiv adminin profilini qaytarır.
