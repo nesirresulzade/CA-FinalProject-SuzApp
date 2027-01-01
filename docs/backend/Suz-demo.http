@@ -1,0 +1,84 @@
+# Süz • ASP.NET Core HTTP faylı • yalnız gələcək Demo mühiti
+# API ünvanını, gələcək tarixi və üç açarı öz sınağına uyğunlaşdır.
+# Hər yeni alışda açarları dəyiş. Eyni sorğunun təkrarında açarı saxla.
+# Reys siyahısından flightId, reys detalından Flex offerId seç.
+# Qalan id-lər əvvəlki adlandırılmış cavablardan oxunur.
+@base = https://localhost:7001/api/v1
+@date = 2027-01-15
+@flightId = 101
+@offerId = 703
+@holdKey = 776c59e2-68d9-4ffd-a75b-f67bd8240001
+@payKey = 776c59e2-68d9-4ffd-a75b-f67bd8240002
+@refundKey = 776c59e2-68d9-4ffd-a75b-f67bd8240003
+
+### 01 • Sınaq hesabı
+# @name login
+POST {{base}}/mobile/auth/login
+Content-Type: application/json
+
+{"email":"{{email}}","password":"{{password}}"}
+
+### 02 • Nəticələr
+GET {{base}}/mobile/flights?from=GYD&to=IST&date={{date}}&adults=1&cabin=Economy&sort=cheapest&directOnly=true
+
+### 03 • Təkliflər
+GET {{base}}/mobile/flights/{{flightId}}
+
+### 04 • Boş yer yoxlaması
+GET {{base}}/mobile/flights/{{flightId}}/seats?offerId={{offerId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 05 • Yer saxla
+# @name hold
+POST {{base}}/mobile/bookings
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+Idempotency-Key: {{holdKey}}
+
+{"adults":1,"legs":[{"flightId":{{flightId}},"offerId":{{offerId}},"seats":[{"slot":1,"code":"12A"}]}]}
+
+### 06 • Sərnişinləri təsdiqlə
+PUT {{base}}/mobile/bookings/{{hold.response.body.$.id}}/passengers
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "passengers": [{
+    "slot":1,"givenName":"Aylin","familyName":"Əliyeva",
+    "birthDate":"1998-06-14","gender":"Female","docLast4":"0000",
+    "email":"aylin@example.com","phone":"+994500000000"
+  }]
+}
+
+### 07 • Alış. Eyni açarla bir də göndərdikdə eyni cavab gözlənilir.
+# @name sale
+POST {{base}}/mobile/bookings/{{hold.response.body.$.id}}/payments
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+Idempotency-Key: {{payKey}}
+
+{"scenario":"approve"}
+
+### 08 • Alışdan sonra talon
+GET {{base}}/mobile/tickets/{{sale.response.body.$.tickets[0].id}}/pass
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 09 • Flex biletini ləğv et
+POST {{base}}/mobile/tickets/{{sale.response.body.$.tickets[0].id}}/cancellations
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+Idempotency-Key: {{refundKey}}
+
+{"reasonCode":"PlansChanged"}
+
+### 10 • 409 PASS_INACTIVE gözlənilir
+GET {{base}}/mobile/tickets/{{sale.response.body.$.tickets[0].id}}/pass
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 11 • Yeri yenidən yoxla
+GET {{base}}/mobile/flights/{{flightId}}/seats?offerId={{offerId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 12 • Çıxış
+POST {{base}}/mobile/auth/logout
+Authorization: Bearer {{login.response.body.$.accessToken}}
