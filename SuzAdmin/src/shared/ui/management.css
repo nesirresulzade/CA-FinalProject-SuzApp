@@ -107,13 +107,7 @@
   display: grid;
   gap: 12px;
 }
-.manage-success {
-  border-radius: 12px;
-  color: #07583f;
-  background: #ddf9ee;
-  padding: 12px 16px;
-  font-size: 14px;
-}
+
 .manage-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -143,5 +137,82 @@
   }
   .manage .actions .btn {
     width: 100%;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+html {
+  scrollbar-gutter: stable;
+}
+.flight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.editor-dialog {
+  max-width: min(92vw, 720px);
+  max-height: 90dvh;
+  box-shadow: 0 24px 80px #071a4040;
+  overscroll-behavior: contain;
+}
+.editor-dialog .dialog-inner {
+  padding: 0;
+}
+.editor-dialog header,
+.editor-dialog .manage > .actions {
+  position: sticky;
+  background: white;
+  z-index: 1;
+  padding: 16px clamp(16px, 4vw, 26px);
+}
+.editor-dialog header {
+  top: 0;
+  border-bottom: 1px solid #e2e9f2;
+  overflow-wrap: anywhere;
+}
+.editor-dialog .manage {
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor-dialog fieldset {
+  padding: 24px clamp(16px, 4vw, 26px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.editor-dialog fieldset[hidden] {
+  display: none;
+}
+.editor-dialog label {
+  min-width: 0;
+}
+.editor-dialog .manage > .actions {
+  bottom: 0;
+  border-top: 1px solid #e2e9f2;
+}
+.editor-dialog .danger-zone {
+  margin: 18px;
+}
+.editor-dialog .manage p {
+  margin: 0;
+}
+.editor-dialog input,
+.editor-dialog select {
+  scroll-margin-block: 96px;
+}
+.Toastify__toast {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 580px) {
+  .editor-dialog .manage .actions .btn {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .editor-dialog .manage .actions {
+    gap: 8px;
+    padding: 12px;
   }
 }

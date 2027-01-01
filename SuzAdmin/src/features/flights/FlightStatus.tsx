@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Flight } from "../../api/flights/flights";
 import { request } from "../../api/core/client";
+import { Editor } from "../../shared/ui/Editor";
 
 export function FlightStatus({
   flight,
@@ -9,56 +10,46 @@ export function FlightStatus({
 }: {
   flight: Flight;
   token: string;
-  done: () => void;
+  done: (message: string) => void;
 }) {
-  const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+  const [open, setOpen] = useState(false);
   return (
-    <details className="card">
-      <summary style={{ cursor: "pointer" }}>Qapı və gecikmə statusu</summary>
-      <form
-        key={flight.gate + flight.status}
-        className="filters"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          setBusy(true);
-          try {
+    <>
+      <button className="btn" onClick={() => setOpen(true)}>
+        Qapı və gecikmə statusu
+      </button>
+      {open && (
+        <Editor
+          title={flight.code + " · Qapı və gecikmə"}
+          close={() => setOpen(false)}
+          save={async (data) => {
             await request("/flights/" + flight.id + "/status", {
               token,
               body: { gate: data.get("gate"), delayed: data.has("delayed") },
             });
-            setMessage("Yadda saxlanıldı");
-            done();
-          } catch {
-            setMessage("Yeniləmə alınmadı.");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label>
-          Qapı{" "}
-          <input
-            required
-            name="gate"
-            maxLength={16}
-            defaultValue={flight.gate}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            name="delayed"
-            defaultChecked={flight.status === "Gecikir"}
-          />{" "}
-          Gecikir
-        </label>
-        <button className="btn primary" disabled={busy}>
-          Yadda saxla
-        </button>
-        <span role="status">{message}</span>
-      </form>
-    </details>
+            setOpen(false);
+            done("Qapı və gecikmə statusu yeniləndi.");
+          }}
+        >
+          <label>
+            Qapı
+            <input
+              required
+              name="gate"
+              maxLength={16}
+              defaultValue={flight.gate}
+            />
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              name="delayed"
+              defaultChecked={flight.status === "Gecikir"}
+            />
+            Gecikir
+          </label>
+        </Editor>
+      )}
+    </>
   );
 }

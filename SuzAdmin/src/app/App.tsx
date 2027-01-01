@@ -1,3 +1,4 @@
+import { toast } from "react-toastify";
 import { Login } from "../features/auth/Login";
 import { useOperations } from "../features/flights/useOperations";
 import { Airports } from "../features/catalog/Airports";
@@ -42,19 +43,13 @@ export function App() {
       toggle.current?.focus();
     };
   }, [open]);
-  const [notice, setNotice] = useState(""),
-    [archive, setArchive] = useState(false);
+  const [archive, setArchive] = useState(false);
   function done(message: string, date?: string) {
     if (date) op.setDate(date);
     op.reload();
-    setNotice(message);
+    toast.success(message);
     setArchive(false);
   }
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(""), 4500);
-    return () => clearTimeout(timer);
-  }, [notice]);
   const op = useOperations(token, expire, page, id);
   const user = { name: op.me?.displayName || email, role: op.me?.role || "" };
   const active = menu.find(([key]) => key === op.active) ?? menu[0];
@@ -62,11 +57,12 @@ export function App() {
     const change = () => {
       setHash(location.hash);
       setOpen(false);
-      window.scrollTo(0, 0);
+      if (!(op.active === "team" && /^#(team$|member\/)/.test(location.hash)))
+        window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, []);
+  }, [op.active]);
   useEffect(() => {
     document.title = "Süz Admin · " + (logged ? active[1] : "Giriş");
   }, [logged, active]);
@@ -125,7 +121,7 @@ export function App() {
           return (
             <>
               {user.role !== "Support" && flight.status !== "Uçub" && (
-                <>
+                <div className="flight-actions">
                   <FlightEditor
                     flight={flight}
                     date={op.date}
@@ -133,12 +129,8 @@ export function App() {
                     token={token}
                     done={done}
                   />
-                  <FlightStatus
-                    flight={flight}
-                    token={token}
-                    done={op.reload}
-                  />
-                </>
+                  <FlightStatus flight={flight} token={token} done={done} />
+                </div>
               )}
               <FlightPage
                 flight={flight}
@@ -195,17 +187,18 @@ export function App() {
       case "team": {
         if (!team) return loading;
         const member = team.find((m) => m.id === id);
-        return member && member.id !== op.me?.id ? (
-          <MemberPage
-            key={member.id}
-            member={member}
-            token={token}
-            done={done}
-          />
-        ) : (
+        return (
           <>
             <MemberPage key="create" token={token} done={done} />
             <Team self={op.me?.id} team={team} />
+            {member && member.id !== op.me?.id && (
+              <MemberPage
+                key={member.id}
+                member={member}
+                token={token}
+                done={done}
+              />
+            )}
           </>
         );
       }
@@ -295,12 +288,7 @@ export function App() {
             <Brand />
           </div>
         </header>
-        <div className="content" key={hash}>
-          {notice && (
-            <div role="status" className="manage-success">
-              {notice}
-            </div>
-          )}
+        <div className="content" key={op.active === "team" ? "team" : hash}>
           {screen()}
         </div>
       </main>

@@ -68,7 +68,9 @@ export function Avatar({ name }: { name: string }) {
   return (
     <span className="avatar" aria-hidden="true">
       {name
-        .split(" ")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
         .map((n) => n[0])
         .join("")}
     </span>
@@ -91,12 +93,16 @@ export function Next({ href, text }: { href: string; text: string }) {
   );
 }
 export function Dialog({
+  busy = false,
+  editor = false,
   title,
   close,
   children,
 }: {
   title: string;
   close: () => void;
+  busy?: boolean;
+  editor?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -109,15 +115,24 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={close}
+      className={editor ? "editor-dialog" : undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!busy && e.target === ref.current) close();
       }}
     >
       <div className="dialog-inner">
         <header>
           <h2>{title}</h2>
-          <button className="icon-button" onClick={close} aria-label="Bağla">
+          <button
+            disabled={busy}
+            className="icon-button"
+            onClick={close}
+            aria-label="Bağla"
+          >
             <X size={20} />
           </button>
         </header>
