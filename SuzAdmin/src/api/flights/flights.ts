@@ -10,6 +10,14 @@ export const states = ["Plan üzrə", "Minik gedir", "Gecikir", "Uçub"];
 export type Flight = {
   id: string;
   code: string;
+  version: string;
+  arrival: string;
+  airline: string;
+  terminal: string;
+  tax: number;
+  economy: number;
+  business: number;
+  direct: boolean;
   time: string;
   gate: string;
   status: string;

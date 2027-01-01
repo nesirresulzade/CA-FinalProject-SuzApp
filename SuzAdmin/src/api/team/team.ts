@@ -8,6 +8,7 @@ export type Role = keyof typeof permissions;
 export type Member = {
   id: string;
   email: string;
+  version: string;
   name: string;
   role: Role;
   last: string;
@@ -20,8 +21,3 @@ export type Entry = {
   detail: string;
   date?: string;
 };
-export type Activity = (
-  action: string,
-  detail: string,
-  member?: Member,
-) => Promise<boolean>;

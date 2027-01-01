@@ -1,99 +1,123 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
-import { Avatar, Heading } from "../../shared/ui/UI";
-import {
-  permissions,
-  type Role,
-  type Activity,
-  type Member,
-} from "../../api/team/team";
-const roles = Object.keys(permissions) as Role[];
+import { permissions, type Member } from "../../api/team/team";
+import { request } from "../../api/core/client";
+import { Editor } from "../../shared/ui/Editor";
 export function MemberPage({
   member,
-  record,
+  token,
+  done,
 }: {
-  member: Member;
-  record: Activity;
+  member?: Member;
+  token: string;
+  done: (note: string) => void;
 }) {
-  const [role, setRole] = useState(member.role);
-  const [active, setActive] = useState(member.active);
-  const changed = role !== member.role || active !== member.active;
-  async function save() {
-    const changes = [
-      role !== member.role ? member.role + " → " + role : "",
-      active !== member.active
-        ? active
-          ? "Giriş açıldı"
-          : "Giriş dayandırıldı"
-        : "",
-    ].filter(Boolean);
-    const ok = await record(
-      role !== member.role ? "Rol təyin edildi" : "Giriş statusu dəyişdi",
-      member.name + " · " + changes.join(" · "),
-      { ...member, role, active },
+  const [create, open] = useState(false);
+  const [snapshot] = useState(member);
+  const close = () => {
+    open(false);
+    location.hash = "team";
+  };
+  if (!snapshot && !create)
+    return (
+      <button className="btn primary" onClick={() => open(true)}>
+        + Yeni əməkdaş
+      </button>
     );
-    if (ok) location.hash = "team";
-  }
   return (
-    <>
-      <Heading
-        title={member.name}
-        subtitle="Əməkdaşın giriş statusu və rolu"
-        back="#team"
-      />
-      <div className="split">
-        <section className="card">
-          <h2>Rol seçin</h2>
-          <div className="role-list">
-            {roles.map((r) => (
-              <button
-                key={r}
-                aria-pressed={role === r}
-                onClick={() => setRole(r)}
-              >
-                <div>
-                  <b>{r}</b>
-                  <p>{permissions[r]}</p>
-                </div>
-                {role === r && <Check size={20} />}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="card profile">
-          <div className="person">
-            <Avatar name={member.name} />
-            <div>
-              <h2>{member.name}</h2>
-              <small>{member.email}</small>
-            </div>
-          </div>
-          <div className="line">
-            Hazırkı rol<b>{member.role}</b>
-          </div>
-          <div className="line">
-            Son giriş<b>{member.last}</b>
-          </div>
-          <div className="line">
-            Giriş aktivdir
-            <button
-              className="switch"
-              aria-label="Giriş aktivdir"
-              role="switch"
-              aria-checked={active}
-              onClick={() => setActive(!active)}
-            />
-          </div>
-          <div className="actions">
-            <a href="#team" className="btn">
-              Ləğv et
-            </a>
-            <button className="btn primary" disabled={!changed} onClick={save}>
-              Yadda saxla
-            </button>
-          </div>
-        </section>
-      </div>
-    </>
+    <Editor
+      title={snapshot?.name ?? "Yeni əməkdaş"}
+      close={close}
+      warning={
+        "“" +
+        snapshot?.name +
+        "” hesabı birdəfəlik silinəcək. Girişi müvəqqəti dayandırmaq üçün aktivlik işarəsini götürün."
+      }
+      remove={
+        snapshot
+          ? async () => {
+              await request(
+                "/members/" +
+                  snapshot.id +
+                  "?version=" +
+                  encodeURIComponent(snapshot.version),
+                { token, method: "DELETE" },
+              );
+              close();
+              done("Əməkdaş silindi.");
+            }
+          : undefined
+      }
+      save={async (data) => {
+        await request("/members", {
+          token,
+          body: {
+            ...Object.fromEntries(data),
+            active: data.has("active"),
+            id: snapshot?.id,
+            version: snapshot?.version,
+          },
+        });
+        close();
+        done(
+          snapshot
+            ? "Hesab yeniləndi. Əməkdaş yenidən daxil olmalıdır."
+            : "Əməkdaş yaradıldı.",
+        );
+      }}
+    >
+      <label>
+        Ad və soyad
+        <input
+          autoComplete="off"
+          name="name"
+          required
+          maxLength={150}
+          defaultValue={snapshot?.name}
+        />
+      </label>
+      <label>
+        E-poçt
+        <input
+          type="email"
+          name="email"
+          autoComplete="off"
+          required
+          maxLength={256}
+          defaultValue={snapshot?.email}
+        />
+      </label>
+      <label>
+        Rol
+        <select name="role" defaultValue={snapshot?.role ?? "Dəstək operatoru"}>
+          {Object.keys(permissions).map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {snapshot ? "Yeni şifrə · istəyə bağlı" : "İlkin şifrə"}
+        <input
+          name="password"
+          autoComplete="new-password"
+          type="password"
+          required={!snapshot}
+          minLength={8}
+          maxLength={256}
+        />
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          name="active"
+          defaultChecked={snapshot?.active ?? true}
+        />
+        Giriş aktivdir
+      </label>
+      <p>
+        Şifrə ən azı 8 simvol, böyük və kiçik hərf, rəqəm və xüsusi işarədən
+        ibarət olmalıdır.{" "}
+        {snapshot ? "Hazırkı şifrəni saxlamaq üçün xananı boş qoyun." : ""}
+      </p>
+    </Editor>
   );
 }
