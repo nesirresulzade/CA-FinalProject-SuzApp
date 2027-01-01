@@ -1,3 +1,5 @@
+import { Dialog } from "./UI";
+import { toast, ToastContainer } from "react-toastify";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "../../api/core/client";
 import "./management.css";
@@ -21,82 +23,91 @@ export function Editor({
   warning?: string;
 }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
     [confirm, ask] = useState(false);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
-    setError("");
+
     try {
       await fn();
     } catch (e) {
-      setError(
+      toast.dismiss({ containerId: "editor" });
+      toast.error(
         e instanceof ApiError
           ? e.message
           : "Sorğu tamamlanmadı. Bağlantını yoxlayın.",
+        { containerId: "editor" },
       );
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form
-      className="card manage"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        if (!confirm) void run(() => save(data));
-      }}
-    >
-      <h2>{title}</h2>
-      <fieldset disabled={busy || confirm}>{children}</fieldset>
-      {error && <p role="alert">{error}</p>}
-      {confirm && remove ? (
-        <div className="danger-zone">
-          <p>{warning}</p>
+    <Dialog editor busy={busy} title={title} close={close}>
+      <ToastContainer containerId="editor" autoClose={4500} limit={1} />
+      <form
+        className="manage"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          if (!confirm) void run(() => save(data));
+        }}
+      >
+        <fieldset hidden={confirm} disabled={busy || confirm}>
+          {children}
+        </fieldset>
+
+        {confirm && remove ? (
+          <div className="danger-zone">
+            <p>{warning}</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => ask(false)}
+              >
+                Geri
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                disabled={busy}
+                onClick={() => run(remove)}
+              >
+                {busy ? "Gözləyin…" : "Təsdiqlə"}
+              </button>
+            </div>
+          </div>
+        ) : (
           <div className="actions">
+            {remove && (
+              <button
+                type="button"
+                disabled={busy}
+                className="btn danger"
+                onClick={() => {
+                  ask(true);
+                }}
+              >
+                {removeLabel}
+              </button>
+            )}
             <button
-              type="button"
               className="btn"
-              disabled={busy}
-              onClick={() => ask(false)}
-            >
-              Geri
-            </button>
-            <button
               type="button"
-              className="btn danger"
               disabled={busy}
-              onClick={() => run(remove)}
+              onClick={close}
             >
-              Təsdiqlə və sil
+              Ləğv et
+            </button>
+            <button className="btn primary" disabled={busy} type="submit">
+              {busy ? "Saxlanılır…" : submit || "Yadda saxla"}
             </button>
           </div>
-        </div>
-      ) : (
-        <div className="actions">
-          {remove && (
-            <button
-              type="button"
-              disabled={busy}
-              className="btn danger"
-              onClick={() => {
-                ask(true);
-                setError("");
-              }}
-            >
-              {removeLabel}
-            </button>
-          )}
-          <button className="btn" type="button" disabled={busy} onClick={close}>
-            Ləğv et
-          </button>
-          <button className="btn primary" disabled={busy} type="submit">
-            {busy ? "Saxlanılır…" : submit || "Yadda saxla"}
-          </button>
-        </div>
-      )}
-    </form>
+        )}
+      </form>
+    </Dialog>
   );
 }
 export function Price({

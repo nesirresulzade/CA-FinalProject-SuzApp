@@ -1,3 +1,4 @@
+import { toast } from "react-toastify";
 import { useState } from "react";
 import type { Airport, CatalogProps } from "../../api/catalog/catalog";
 import { request } from "../../api/core/client";
@@ -8,8 +9,7 @@ import { Editor } from "../../shared/ui/Editor";
 export function Airports({ token, expire }: CatalogProps) {
   const [edit, setEdit] = useState<Airport | null>(),
     [q, search] = useState(""),
-    [version, reload] = useState(0),
-    [note, setNote] = useState("");
+    [version, reload] = useState(0);
   const result = useResource<Airport[]>("/airports", token, expire, version);
   const data = result?.value;
   const rows = data?.filter(
@@ -19,12 +19,19 @@ export function Airports({ token, expire }: CatalogProps) {
         .includes(q.trim().toLocaleLowerCase("az")) ||
       a.code.includes(q.trim().toUpperCase()),
   );
-  async function save(body: object) {
+  async function save(body: object, archived = false) {
     await request("/airports", { token, body });
     setEdit(undefined);
-    setNote("Hava limanı yeniləndi.");
+    toast.success(
+      archived
+        ? "Hava limanı arxivə köçürüldü."
+        : !edit
+          ? "Hava limanı əlavə edildi."
+          : edit.active
+            ? "Hava limanı yeniləndi."
+            : "Hava limanı bərpa edildi.",
+    );
     reload((v) => v + 1);
-    search("");
   }
   const zones =
     typeof Intl.supportedValuesOf === "function"
@@ -36,12 +43,14 @@ export function Airports({ token, expire }: CatalogProps) {
         title="Hava limanları"
         subtitle="Marşrut seçimləri və yerli uçuş vaxtları"
       />
-      {edit !== undefined ? (
+      {edit !== undefined && (
         <Editor
           title={edit ? edit.code + " · " + edit.city : "Yeni hava limanı"}
           close={() => setEdit(undefined)}
           remove={
-            edit?.active ? () => save({ ...edit, active: false }) : undefined
+            edit?.active
+              ? () => save({ ...edit, active: false }, true)
+              : undefined
           }
           removeLabel="Siyahıdan sil"
           warning="Hava limanı satış siyahısından çıxacaq. Sonra onu arxivdən bərpa edə bilərsiniz."
@@ -103,66 +112,58 @@ export function Airports({ token, expire }: CatalogProps) {
             kodu bilet tarixçəsi üçün sabit qalır.
           </p>
         </Editor>
+      )}
+      <div className="manage-bar">
+        <input
+          type="search"
+          placeholder="Şəhər, hava limanı və ya kod"
+          aria-label="Hava limanı axtar"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+        />
+        <button className="btn primary" onClick={() => setEdit(null)}>
+          + Hava limanı
+        </button>
+      </div>
+      {!rows ? (
+        <p>{result?.error ?? "Yüklənir…"}</p>
       ) : (
-        <>
-          {note && (
-            <div className="manage-success" role="status">
-              {note}
-            </div>
-          )}
-          <div className="manage-bar">
-            <input
-              type="search"
-              placeholder="Şəhər, hava limanı və ya kod"
-              aria-label="Hava limanı axtar"
-              value={q}
-              onChange={(e) => search(e.target.value)}
-            />
-            <button className="btn primary" onClick={() => setEdit(null)}>
-              + Hava limanı
-            </button>
+        <section className="card table-card">
+          <header>
+            <h2>Hava limanları · {rows.length}</h2>
+          </header>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  {["Kod", "Şəhər", "Ad", "Vaxt qurşağı", "Status", ""].map(
+                    (h) => (
+                      <th key={h}>{h}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((a) => (
+                  <tr key={a.code}>
+                    <td>
+                      <b>{a.code}</b>
+                    </td>
+                    <td>{a.city}</td>
+                    <td>{a.name}</td>
+                    <td>{a.timeZoneId}</td>
+                    <td>{a.active ? "Aktiv" : "Arxiv"}</td>
+                    <td>
+                      <button className="btn" onClick={() => setEdit(a)}>
+                        {a.active ? "Redaktə et" : "Bərpa et"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          {!rows ? (
-            <p>{result?.error ?? "Yüklənir…"}</p>
-          ) : (
-            <section className="card table-card">
-              <header>
-                <h2>Hava limanları · {rows.length}</h2>
-              </header>
-              <div className="scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      {["Kod", "Şəhər", "Ad", "Vaxt qurşağı", "Status", ""].map(
-                        (h) => (
-                          <th key={h}>{h}</th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((a) => (
-                      <tr key={a.code}>
-                        <td>
-                          <b>{a.code}</b>
-                        </td>
-                        <td>{a.city}</td>
-                        <td>{a.name}</td>
-                        <td>{a.timeZoneId}</td>
-                        <td>{a.active ? "Aktiv" : "Arxiv"}</td>
-                        <td>
-                          <button className="btn" onClick={() => setEdit(a)}>
-                            {a.active ? "Redaktə et" : "Bərpa et"}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-        </>
+        </section>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { toast } from "react-toastify";
 import { useState } from "react";
 import type { Fare, CatalogProps } from "../../api/catalog/catalog";
 import { request } from "../../api/core/client";
@@ -13,8 +14,7 @@ const prices = {
 };
 export function Fares({ token, expire }: CatalogProps) {
   const [edit, setEdit] = useState<Fare | null>(),
-    [version, reload] = useState(0),
-    [note, setNote] = useState("");
+    [version, reload] = useState(0);
   const result = useResource<{ fares: Fare[] }>(
     "/fares",
     token,
@@ -22,10 +22,10 @@ export function Fares({ token, expire }: CatalogProps) {
     version,
   );
   const fields = Object.keys(prices) as (keyof typeof prices)[];
-  function done() {
+  function done(message: string) {
     reload((v) => v + 1);
     setEdit(undefined);
-    setNote("Tarif siyahısı yeniləndi.");
+    toast.success(message);
   }
   return (
     <>
@@ -33,7 +33,7 @@ export function Fares({ token, expire }: CatalogProps) {
         title="Tariflər"
         subtitle="Baza qiymətini reysdə, əlavə xidmət haqlarını burada dəyişin."
       />
-      {edit !== undefined ? (
+      {edit !== undefined && (
         <Editor
           title={edit ? edit.code + " · Tarif şərtləri" : "Yeni tarif"}
           close={() => setEdit(undefined)}
@@ -47,7 +47,7 @@ export function Fares({ token, expire }: CatalogProps) {
                       edit.version,
                     { token, method: "DELETE" },
                   );
-                  done();
+                  done("Tarif satışdan çıxarıldı.");
                 }
               : undefined
           }
@@ -65,7 +65,7 @@ export function Fares({ token, expire }: CatalogProps) {
                 refundable: d.has("refundable"),
               },
             });
-            done();
+            done(edit ? "Tarif yeniləndi." : "Tarif əlavə edildi.");
           }}
         >
           <label>
@@ -110,42 +110,34 @@ export function Fares({ token, expire }: CatalogProps) {
             xidmətlər üçün 0 yazın.
           </p>
         </Editor>
+      )}
+      <div className="manage-bar">
+        <b>Satış paketləri</b>
+        <button className="btn primary" onClick={() => setEdit(null)}>
+          + Yeni tarif
+        </button>
+      </div>
+      {!result?.value ? (
+        <p>{result?.error ?? "Yüklənir…"}</p>
       ) : (
-        <>
-          {note && (
-            <div role="status" className="manage-success">
-              {note}
-            </div>
-          )}
-          <div className="manage-bar">
-            <b>Satış paketləri</b>
-            <button className="btn primary" onClick={() => setEdit(null)}>
-              + Yeni tarif
-            </button>
-          </div>
-          {!result?.value ? (
-            <p>{result?.error ?? "Yüklənir…"}</p>
-          ) : (
-            <div className="manage-list">
-              {result.value.fares.map((f) => (
-                <article className="card" key={f.code}>
-                  <h2>{f.code}</h2>
-                  <p>{f.description}</p>
-                  {fields.map((k) => (
-                    <div className="line" key={k}>
-                      {prices[k]}
-                      <b>{money(f[k])}</b>
-                    </div>
-                  ))}
-                  <p>{f.refundable ? "Geri qaytarılır" : "Geri qaytarılmır"}</p>
-                  <button className="btn" onClick={() => setEdit(f)}>
-                    Redaktə et
-                  </button>
-                </article>
+        <div className="manage-list">
+          {result.value.fares.map((f) => (
+            <article className="card" key={f.code}>
+              <h2>{f.code}</h2>
+              <p>{f.description}</p>
+              {fields.map((k) => (
+                <div className="line" key={k}>
+                  {prices[k]}
+                  <b>{money(f[k])}</b>
+                </div>
               ))}
-            </div>
-          )}
-        </>
+              <p>{f.refundable ? "Geri qaytarılır" : "Geri qaytarılmır"}</p>
+              <button className="btn" onClick={() => setEdit(f)}>
+                Redaktə et
+              </button>
+            </article>
+          ))}
+        </div>
       )}
     </>
   );
