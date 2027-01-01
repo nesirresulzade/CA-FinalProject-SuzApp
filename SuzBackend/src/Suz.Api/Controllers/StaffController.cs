@@ -31,6 +31,15 @@ public sealed class StaffController(UserManager<SuzUser> users, SignInManager<Su
         return SignIn(await signIn.CreateUserPrincipalAsync(user), "Staff");
     }
 
+    [HttpGet("me")]
+    [ProducesResponseType<StaffProfile>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Me()
+    {
+        var user = await signIn.ValidateSecurityStampAsync(User);
+        if (user is null || !await IsAdmin(user)) return Unauthorized();
+        return Ok(new StaffProfile(user.Id, user.DisplayName, user.Email!, "Admin"));
+    }
+
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
