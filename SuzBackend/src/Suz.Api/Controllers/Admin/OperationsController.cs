@@ -16,13 +16,13 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
     private static readonly TimeSpan Baku = TimeSpan.FromHours(4);
 
     [HttpGet("flights"), Authorize(Roles = "Admin,Operations,Support")]
-    public async Task<IActionResult> Flights(DateOnly? date, long? flightId, CancellationToken ct)
+    public async Task<IActionResult> Flights(DateOnly? date, long? flightId, CancellationToken ct, bool archived = false)
     {
         var now = clock.GetUtcNow();
         var day = date ?? DateOnly.FromDateTime(now.ToOffset(Baku).Date);
         if (day.Year is < 2000 or > 2100) return BadRequest();
         var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Baku);
-        var flights = await db.Flights.AsNoTracking().Include(f => f.Origin).Include(f => f.Destination)
+        var flights = await db.Flights.AsNoTracking().Where(f => f.Archived == archived).Include(f => f.Origin).Include(f => f.Destination)
             .Where(f => flightId.HasValue ? f.Id == flightId : f.Departure >= start && f.Departure < start.AddDays(1))
             .OrderBy(f => f.Departure).ToListAsync(ct);
         var ids = flights.Select(f => f.Id).ToArray();
@@ -30,7 +30,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
             .GroupBy(t => t.FlightId).Select(g => new { Id = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
         return Ok(flights.Select(f => new {
-            id = f.Id.ToString(), f.Code, from = f.Origin.Code, to = f.Destination.Code,
+            id = f.Id.ToString(), f.Code, f.Version, f.Airline, f.Arrival, f.Terminal, f.Tax, f.Direct, f.Economy, f.Business, from = f.Origin.Code, to = f.Destination.Code,
             origin = f.Origin.City, destination = f.Destination.City, f.Aircraft, f.Departure,
             time = f.Departure.ToString("HH:mm"), f.Gate, sold = counts.GetValueOrDefault(f.Id),
             status = now >= f.Departure ? "Uçub" : f.Delayed ? "Gecikir" : now >= f.Boarding ? "Minik gedir" : "Plan üzrə"
@@ -40,7 +40,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
     [HttpGet("flights/{id:long}/seats"), Authorize(Roles = "Admin,Operations,Support")]
     public async Task<IActionResult> Seats(long id, CancellationToken ct)
     {
-        if (!await db.Flights.AnyAsync(f => f.Id == id, ct)) return NotFound();
+        if (!await db.Flights.AnyAsync(f => f.Id == id && !f.Archived, ct)) return NotFound();
         var rows = await db.OccupiedAt(clock.GetUtcNow()).AsNoTracking().Where(t => t.FlightId == id).ToListAsync(ct);
         return Ok(rows.Select(t => new {
             t.Seat, held = t.Issued == null, name = t.Issued == null ? "Müvəqqəti bron" : t.Name,
@@ -76,7 +76,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
     public async Task<IActionResult> UpdateStatus(long id, FlightStatus changes, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(changes.Gate) || changes.Gate.Length > 16) return BadRequest();
-        var flight = await db.Flights.SingleOrDefaultAsync(f => f.Id == id, ct);
+        var flight = await db.Flights.SingleOrDefaultAsync(f => f.Id == id && !f.Archived, ct);
         if (flight == null) return NotFound();
         if (flight.Departure <= clock.GetUtcNow()) return Conflict();
         var previous = flight.Gate;
@@ -86,37 +86,11 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
             Actor = User.Identity!.Name!, Action = "Reys yeniləndi",
             Detail = $"{flight.Code} · {previous} → {flight.Gate} · {(flight.Delayed ? "Gecikir" : "Plan üzrə")}"
         });
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { return Conflict(); }
         return NoContent();
     }
 
-    [HttpPost("flights"), Authorize(Roles = "Admin,Operations")]
-    public async Task<IActionResult> Create(NewFlight input, CancellationToken ct)
-    {
-        var values = new[] { input.From, input.To, input.Code, input.Airline, input.Aircraft, input.Gate, input.Terminal };
-        if (values.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 100) || input.Code.Length > 16 ||
-            input.Departure <= clock.GetUtcNow().AddMinutes(40) || input.Arrival <= input.Departure ||
-            input.Arrival - input.Departure > TimeSpan.FromDays(2) ||
-            new[] { input.Economy, input.Business }.Any(v => v is <= 0 or > 100000 || Math.Round(v,2) != v)) return BadRequest();
-        var origin = await db.Airports.SingleOrDefaultAsync(a => a.Code == input.From && a.Active, ct);
-        var destination = await db.Airports.SingleOrDefaultAsync(a => a.Code == input.To && a.Active, ct);
-        if (origin == null || destination == null || origin.Id == destination.Id) return BadRequest();
-        var flight = new ScheduledFlight {
-            Code = input.Code.Trim().ToUpperInvariant(), Airline = input.Airline, Aircraft = input.Aircraft,
-            Gate = input.Gate, Terminal = input.Terminal, OriginId = origin.Id, DestinationId = destination.Id,
-            Departure = TimeZoneInfo.ConvertTime(input.Departure, TimeZoneInfo.FindSystemTimeZoneById(origin.TimeZoneId)),
-            Arrival = TimeZoneInfo.ConvertTime(input.Arrival, TimeZoneInfo.FindSystemTimeZoneById(destination.TimeZoneId)),
-            Direct = input.Direct, Economy = input.Economy, Business = input.Business, Tax = 24
-        };
-        db.Flights.Add(flight);
-        db.Activity.Add(new AuditEntry { Actor = User.Identity!.Name!, Action = "Reys yaradıldı", Detail = flight.Code });
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 }) { return Conflict(); }
-        return Ok(new { flight.Id });
-    }
 }
-
-public record NewFlight(string Code, string From, string To, string Airline, string Aircraft, string Gate, string Terminal,
-    DateTimeOffset Departure, DateTimeOffset Arrival, bool Direct, decimal Economy, decimal Business);
 
 public record FlightStatus(string Gate, bool Delayed);
