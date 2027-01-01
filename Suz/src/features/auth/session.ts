@@ -8,12 +8,15 @@ export async function authenticate(
 ) {
   if (displayName) await register({ email, password, displayName });
   try {
-    const { accessToken } = await login({ email, password });
+    const { accessToken, refreshToken, expiresIn } = await login({
+      email,
+      password,
+    });
     if (!accessToken) throw new Error("Giriş cavabında token yoxdur.");
     const profile = await getProfile(accessToken);
     if (!profile?.id || !profile.displayName || !profile.email)
       throw new Error("Hesab məlumatı oxunmadı.");
-    return { profile, accessToken };
+    return { profile, accessToken, refreshToken, expiresIn };
   } catch (error) {
     if (displayName)
       throw new Error(

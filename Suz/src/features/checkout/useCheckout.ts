@@ -1,11 +1,18 @@
+import { useRef, useState } from "react";
 import { validDate } from "../../shared/dates";
-import { acceptsDemoCard } from "../../api/checkout/mockPayment";
-import { dateISO } from "../../shared/model";
-import { useState } from "react";
-
-import { fareFee, seatById, seatFee, Ticket } from "../../shared/model";
-import { type Person } from "../../api/checkout/mockPayment";
+import { dateISO, seatById, seatFee, fareFee } from "../../shared/model";
+import {
+  pay,
+  release,
+  getId,
+  hold,
+  type Hold,
+  type Person,
+} from "../../api/checkout/booking";
+import { RequestError } from "../../api/core/client";
+import { cabinCode } from "../../api/flights/flights";
 import type { useFlightSearch } from "../flights/useFlightSearch";
+
 export function useCheckout(
   {
     count,
@@ -13,25 +20,69 @@ export function useCheckout(
     flight,
     outbound,
     fare,
-    origin,
-    dest,
-    date,
-    returnDate,
+    outFare,
+    token,
+    klass,
   }: ReturnType<typeof useFlightSearch>,
   assigned: string[],
-  save: (created: Ticket[]) => Promise<void>,
+  save: (id: string) => Promise<void>,
   onBooked: () => void,
-  setMessage: (v: string) => void,
+  setMessage: (s: string) => void,
+  reselect: () => void,
 ) {
   const [people, setPeople] = useState<Person[]>([]),
-    [personIdx, setPersonIdx] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [card, setCard] = useState("4242 4242 4242 4242"),
-    [expiry, setExpiry] = useState("12/30"),
-    [cvv, setCvv] = useState("123");
-  function nextPassenger(onPayment: () => void) {
-    const p = people[personIdx];
-    const birthday = p.dob.split(".").reverse().join("-");
+    [personIdx, setPersonIdx] = useState(0),
+    [busy, wait] = useState(false);
+  const [order, setOrder] = useState<Hold>(),
+    lock = useRef(false),
+    pending = useRef<{ body: string; id: string } | null>(null);
+  const legs = flight
+    ? round && outbound
+      ? [
+          { flight: outbound, fare: outFare, seats: assigned.slice(0, count) },
+          { flight, fare, seats: assigned.slice(count) },
+        ]
+      : [{ flight, fare, seats: assigned }]
+    : [];
+  const baseCost = legs.reduce(
+    (sum, l) => sum + count * (l.flight.price + fareFee(l.fare)),
+    0,
+  );
+  const tax = legs.reduce((sum, l) => sum + count * l.flight.tax, 0);
+  const seatCost = legs.reduce(
+    (sum, l) =>
+      sum + l.seats.reduce((v, id) => v + seatFee(seatById[id], l.fare), 0),
+    0,
+  );
+  const total = Number((baseCost + tax + seatCost).toFixed(2));
+  async function run(action: () => Promise<void>) {
+    if (lock.current) return false;
+    lock.current = true;
+    wait(true);
+    setMessage("");
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (e instanceof RequestError && e.status === 409) {
+        pending.current = null;
+        setOrder(undefined);
+        reselect();
+      } else
+        setMessage(
+          e instanceof RequestError && e.status === 400
+            ? "Sərnişin və uçuş məlumatlarını yoxlayın."
+            : "Sorğu təsdiqlənmədi. Yenidən cəhd edin.",
+        );
+      return false;
+    } finally {
+      wait(false);
+      lock.current = false;
+    }
+  }
+  async function nextPassenger(onPayment: () => void) {
+    const p = people[personIdx],
+      birthday = p.dob.split(".").reverse().join("-");
     if (
       Object.values(p).some((v) => !v.trim()) ||
       !validDate(birthday) ||
@@ -43,73 +94,67 @@ export function useCheckout(
       return;
     }
     setMessage("");
-    if (personIdx + 1 < count) setPersonIdx(personIdx + 1);
-    else onPayment();
-  }
-  const baseCost =
-    count *
-    ((round ? outbound.price + flight.price : flight.price) +
-      (round ? 2 : 1) * fareFee(fare));
-  const seatCost = assigned.reduce(
-      (v, id) => v + seatFee(seatById[id], fare),
-      0,
-    ),
-    tax = count * (round ? 48 : 24),
-    total = baseCost + seatCost + tax;
-  const book = async () => {
-    if (busy) return;
-    if (!acceptsDemoCard(card, expiry, cvv)) {
-      setMessage("Demo kartı istifadə edin: 4242 4242 4242 4242, 12/30, 123.");
+    if (personIdx + 1 < count) {
+      setPersonIdx(personIdx + 1);
       return;
     }
-    setBusy(true);
-    try {
-      const ref = Date.now().toString(36).toUpperCase();
-      const created = assigned.map((id, i) => {
-        const inbound = i >= count,
-          p = people[i % count],
-          f = round && !inbound ? outbound : flight;
-        return {
-          ref: "SUZ-" + ref + "-" + i,
-          name: p.name + " " + p.surname,
-          from: inbound ? dest : origin,
-          to: inbound ? origin : dest,
-          date: inbound ? returnDate : date,
-          seat: id,
-          flight: f.code,
-          time: f.start,
-          direct: f.direct,
-          gate: "B12",
-          total: f.price + fareFee(fare) + seatFee(seatById[id], fare) + 24,
-        };
-      });
-      await save(created);
-      setCard("4242 4242 4242 4242");
-      setCvv("123");
+    await run(async () => {
+      const payload = {
+        people,
+        cabin: cabinCode(klass),
+        total,
+        legs: legs.map((l) => ({
+          flightId: l.flight.id,
+          fare: l.fare,
+          seats: l.seats,
+        })),
+      };
+      const body = JSON.stringify(payload);
+      if (pending.current && pending.current.body !== body) {
+        try {
+          await release(token, pending.current.id);
+        } catch (e) {
+          if (!(e instanceof RequestError && e.status === 404)) throw e;
+        }
+        pending.current = null;
+      }
+      if (!pending.current)
+        pending.current = { body, id: (await getId(token)).id };
+      setOrder(await hold(token, { ...payload, id: pending.current.id }));
+      onPayment();
+    });
+  }
+  async function abandon() {
+    if (!order) return true;
+    return run(async () => {
+      await release(token, order.id);
+      setOrder(undefined);
+      pending.current = null;
+    });
+  }
+  async function book() {
+    if (!order) return;
+    await run(async () => {
+      await pay(token, order.id);
+      await save(order.id);
+      pending.current = null;
+      setOrder(undefined);
       onBooked();
-    } catch {
-      setMessage("Bileti cihazda saxlamaq mümkün olmadı. Yenidən cəhd edin.");
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
+  }
   return {
     people,
-    nextPassenger,
     setPeople,
     personIdx,
     setPersonIdx,
     busy,
-    card,
-    setCard,
-    expiry,
-    setExpiry,
-    cvv,
-    setCvv,
     baseCost,
-    seatCost,
     tax,
-    total,
+    seatCost,
+    total: order?.total ?? total,
     book,
+    nextPassenger,
+    abandon,
+    expires: order?.expires,
   };
 }

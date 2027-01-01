@@ -1,38 +1,32 @@
 import React from "react";
 import { View } from "react-native";
-import { Card, C, Field, s, T } from "../../shared/ui/ui";
+import { Card, C, s, T } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
 
 export function Payment({
   back,
   fare,
+  round,
+  outFare,
   baseCost,
   assigned,
   seatCost,
   tax,
   total,
-  card,
-  setCard,
-  expiry,
-  setExpiry,
-  cvv,
-  setCvv,
+  expires,
 }: Pick<
   Journey,
   | "back"
   | "fare"
+  | "round"
+  | "outFare"
   | "baseCost"
   | "assigned"
   | "seatCost"
   | "tax"
   | "total"
-  | "card"
-  | "setCard"
-  | "expiry"
-  | "setExpiry"
-  | "cvv"
-  | "setCvv"
+  | "expires"
 >) {
   return (
     <>
@@ -46,7 +40,7 @@ export function Payment({
         }}
       >
         {[
-          [fare + " bileti", baseCost],
+          [(round ? outFare + " / " : "") + fare + " bileti", baseCost],
           ["Oturacaq · " + assigned.join(", "), seatCost],
           ["Vergilər", tax],
           ["Yekun məbləğ", total],
@@ -71,40 +65,13 @@ export function Payment({
           </View>
         ))}
       </Card>
-      <T size={20} bold>
-        Ödəniş kartı
+      <T bold>
+        Bronun bitmə vaxtı · {expires && new Date(expires).toLocaleTimeString()}
       </T>
-
-      <Field
-        label="Kart nömrəsi"
-        value={card}
-        onChangeText={setCard}
-        keyboardType="number-pad"
-      />
-      <View style={s.row}>
-        <View style={{ flex: 1 }}>
-          <Field
-            maxLength={5}
-            label="Bitmə tarixi"
-            value={expiry}
-            onChangeText={setExpiry}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            keyboardType="number-pad"
-            label="CVV"
-            value={cvv}
-            onChangeText={setCvv}
-            secureTextEntry
-            maxLength={3}
-          />
-        </View>
-      </View>
-      <T size={13} color={C.muted}>
-        Demo ödəniş • Nümunə kart məlumatları
+      <T color={C.muted}>
+        Ödəniş simulyasiyasıdır. Kartdan pul tutulmur. Geri qayıtsanız, bron
+        buraxılacaq.
       </T>
-      <View style={{ flex: 1 }} />
     </>
   );
 }

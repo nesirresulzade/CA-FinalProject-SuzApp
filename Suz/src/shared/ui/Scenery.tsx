@@ -42,6 +42,7 @@ export function Sky({ dim = false }: { dim?: boolean }) {
 }
 export function City({ code }: { code: string }) {
   const i = ["IST", "TBS", "ESB", "GYD"].indexOf(code);
+  if (i < 0) return <Sky />;
   return (
     <View
       pointerEvents="none"

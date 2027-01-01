@@ -4,7 +4,6 @@ import { RouteCard, Header } from "../../shared/ui/FlightUI";
 import { C, Card, s, T, Tile } from "../../shared/ui/ui";
 import { cities, dateLabel, dayMonth } from "../../shared/model";
 import type { Journey } from "../../app/useJourney";
-import { routeFlights } from "../../api/flights/mockFlights";
 
 export function RouteSearch({
   back,
@@ -80,6 +79,7 @@ export function RouteSearch({
 }
 
 export function RouteSummary({
+  routeFlights,
   back,
   round,
   origin,
@@ -90,7 +90,15 @@ export function RouteSummary({
   go,
 }: Pick<
   Journey,
-  "back" | "round" | "origin" | "dest" | "date" | "returnDate" | "count" | "go"
+  | "routeFlights"
+  | "back"
+  | "round"
+  | "origin"
+  | "dest"
+  | "date"
+  | "returnDate"
+  | "count"
+  | "go"
 >) {
   const segments = [{ from: origin, to: dest, day: date }];
   if (round) segments.push({ from: dest, to: origin, day: returnDate });
@@ -98,6 +106,13 @@ export function RouteSummary({
     ...l,
     flight: routeFlights(l.from, l.to, l.day)[0],
   }));
+  if (legs.some((l) => !l.flight))
+    return (
+      <>
+        <Header back={back} title="Marşrut" />
+        <T>Seçilmiş tarixlər üçün uçuş siyahısını yoxlayın.</T>
+      </>
+    );
   const total = legs.reduce((sum, l) => sum + l.flight.price * count, 0);
   return (
     <>

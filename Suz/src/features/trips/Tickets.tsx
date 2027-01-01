@@ -1,15 +1,11 @@
 import React from "react";
+import { activeTrip } from "../../api/trips/tickets";
 import { Pressable, View } from "react-native";
 import { Glyph } from "../../shared/ui/Scenery";
 import { Btn, Card, C, s, T, Tabs, feedback } from "../../shared/ui/ui";
 import { Header, Notice, RouteCard } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import {
-  dateISO,
-  dateLabel,
-  boardingTime,
-  stopLabel,
-} from "../../shared/model";
+import { dateLabel, boardingTime, stopLabel } from "../../shared/model";
 
 import { PassQR, printPass } from "./pass";
 function Info({ label, value }: { label: string; value: string }) {
@@ -64,7 +60,7 @@ export function BoardingPass({ current }: Pick<Journey, "current">) {
         </View>
         <View style={s.spread}>
           <Info label="MİNİK SAATI" value={boarding} />
-          <Info label="QAPI" value={current.gate ?? "B12"} />
+          <Info label="QAPI" value={current.gate ?? "—"} />
           <Info label="OTURACAQ" value={current.seat} />
         </View>
         <View
@@ -148,13 +144,15 @@ export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
           {current.name} · Oturacaq {current.seat}
         </T>
         <T>
-          Minik {boardingTime(current.time)} / Qapı {current.gate ?? "B12"}
+          Minik {boardingTime(current.time)} / Qapı {current.gate ?? "—"}
         </T>
       </Card>
     </>
   );
 }
 export function Trips({
+  cancel,
+  tripError,
   tickets,
   tripTab,
   setTripTab,
@@ -162,10 +160,17 @@ export function Trips({
   root,
 }: Pick<
   Journey,
-  "tickets" | "tripTab" | "setTripTab" | "openTicket" | "root"
+  | "cancel"
+  | "tripError"
+  | "tickets"
+  | "tripTab"
+  | "setTripTab"
+  | "openTicket"
+  | "root"
 >) {
   const active = tripTab === "Aktiv uçuşlar";
-  const filtered = tickets.filter((t) => t.date >= dateISO(0) === active);
+  const [confirm, setConfirm] = React.useState("");
+  const filtered = tickets.filter((t) => activeTrip(t) === active);
   return (
     <>
       <Header title="Biletlərim" back={() => root("home")} />
@@ -174,12 +179,14 @@ export function Trips({
         value={tripTab}
         onSelect={setTripTab}
       />
+      {!!tripError && <T>{tripError}</T>}
       {filtered.map((t) => (
         <View key={t.ref} style={{ gap: 6 }}>
           <Pressable
             accessibilityRole="button"
             style={feedback}
             key={t.ref}
+            disabled={!!t.cancelled}
             onPress={() => openTicket(t)}
           >
             {active ? (
@@ -199,7 +206,8 @@ export function Trips({
                   {t.from} → {t.to}
                 </T>
                 <T color={C.muted}>
-                  {dateLabel(t.date)} · {t.flight}
+                  {dateLabel(t.date)} · {t.flight}{" "}
+                  {t.cancelled ? " · Ləğv olunub" : ""}
                 </T>
               </Card>
             )}
@@ -212,6 +220,27 @@ export function Trips({
             )}
           </Pressable>
           {active && <Download current={t} />}
+          {active &&
+            t.refundable &&
+            (confirm === t.id ? (
+              <>
+                <Btn
+                  onPress={() => {
+                    setConfirm("");
+                    void cancel(t.id);
+                  }}
+                >
+                  {"Ləğvi təsdiqlə · " + t.total + " ₼ geri al"}
+                </Btn>
+                <Btn secondary onPress={() => setConfirm("")}>
+                  İmtina
+                </Btn>
+              </>
+            ) : (
+              <Btn secondary onPress={() => setConfirm(t.id)}>
+                Flex biletini ləğv et
+              </Btn>
+            ))}
         </View>
       ))}
       {!filtered.length && <T color={C.muted}>Bu bölmədə bilet yoxdur.</T>}

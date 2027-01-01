@@ -9,7 +9,7 @@ import { Download } from "../features/trips/Tickets";
 export function Actions({
   page,
   busy,
-  ready,
+
   logout,
   root,
   current,
@@ -30,7 +30,6 @@ export function Actions({
   Journey,
   | "page"
   | "busy"
-  | "ready"
   | "logout"
   | "root"
   | "current"
@@ -65,14 +64,18 @@ export function Actions({
       break;
     case "passenger":
       action = (
-        <Btn onPress={() => nextPassenger(() => go("pay"))}>
-          {personIdx + 1 < count ? "Növbəti sərnişin" : "Ödənişə keç"}
+        <Btn disabled={busy} onPress={() => nextPassenger(() => go("pay"))}>
+          {personIdx + 1 < count
+            ? "Növbəti sərnişin"
+            : busy
+              ? "Yoxlanılır…"
+              : "Yerləri bron et · " + total + " ₼"}
         </Btn>
       );
       break;
     case "pay":
       action = (
-        <Btn disabled={busy || !ready} onPress={book}>
+        <Btn disabled={busy} onPress={book}>
           {busy ? "Saxlanılır…" : `Ödənişi təsdiqlə   ·   ${total} ₼`}
         </Btn>
       );

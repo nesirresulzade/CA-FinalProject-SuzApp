@@ -6,7 +6,6 @@ import { Sky, Brand, Glyph, City } from "../../shared/ui/Scenery";
 
 import type { Journey } from "../../app/useJourney";
 import { cities, dateLabel, dayMonth } from "../../shared/model";
-import { destinationPrice } from "../../api/flights/mockFlights";
 
 export function Home({
   display,
@@ -26,8 +25,10 @@ export function Home({
   upcoming,
   openTicket,
   exploreCabin,
+  destinationPrice,
 }: Pick<
   Journey,
+  | "destinationPrice"
   | "display"
   | "go"
   | "round"
@@ -207,7 +208,7 @@ export function Home({
           </Pressable>
         )}
         <T bold size={21}>
-          Populyar istiqamətlər
+          Seçilən tarixdə uçuşlar
         </T>
         <ScrollView
           horizontal
@@ -215,7 +216,7 @@ export function Home({
           contentContainerStyle={{ gap: 12 }}
         >
           {Object.keys(cities)
-            .filter((c) => c !== origin)
+            .filter((c) => c !== origin && destinationPrice(c) != null)
             .map((code) => (
               <Pressable
                 accessibilityRole="button"

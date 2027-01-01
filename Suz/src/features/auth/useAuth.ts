@@ -30,12 +30,12 @@ export function useAuth(
     setBusy(true);
     setMessage("");
     try {
-      const { profile, accessToken } = await authenticate(
+      const session = await authenticate(
         email.trim(),
         password,
         register ? regName.trim() : undefined,
       );
-      enter({ profile, accessToken });
+      enter(session);
     } catch (e) {
       setMessage(
         e instanceof Error && e.name === "Error"

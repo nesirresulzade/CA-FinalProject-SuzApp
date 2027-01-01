@@ -1,4 +1,3 @@
-import { routePrice } from "../../api/flights/mockFlights";
 import React from "react";
 import {
   Modal,
@@ -10,7 +9,7 @@ import {
 } from "react-native";
 import { Btn, Card, C, s, T } from "../../shared/ui/ui";
 import { Glyph, City } from "../../shared/ui/Scenery";
-import { airports } from "../../api/airports/mockAirports";
+import { airports } from "../../api/airports/catalog";
 import { cities, dateISO } from "../../shared/model";
 import { Calendar } from "./Calendar";
 import type { Journey } from "../../app/useJourney";
@@ -32,8 +31,12 @@ export function SearchPicker({
   setDate,
   setReturnDate,
   setMessage,
+  token,
+  directOnly,
 }: Pick<
   Journey,
+  | "token"
+  | "directOnly"
   | "picker"
   | "setPicker"
   | "origin"
@@ -225,11 +228,12 @@ export function SearchPicker({
               {["date", "return"].includes(picker) && (
                 <>
                   <Calendar
-                    price={(day) =>
-                      picker === "return"
-                        ? routePrice(dest, origin, day)
-                        : routePrice(origin, dest, day)
-                    }
+                    token={token}
+                    count={count}
+                    klass={klass}
+                    direct={directOnly}
+                    from={picker === "return" ? dest : origin}
+                    to={picker === "return" ? origin : dest}
                     value={dateDraft}
                     minimum={picker === "return" ? date : dateISO(0)}
                     onSelect={setDateDraft}

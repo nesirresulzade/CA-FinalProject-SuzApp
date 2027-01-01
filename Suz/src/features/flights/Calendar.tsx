@@ -3,15 +3,34 @@ import { Pressable, View } from "react-native";
 import { C, s, T } from "../../shared/ui/ui";
 import { months, dateLabel } from "../../shared/model";
 
+import { useSchedule, minPrice } from "../../api/flights/flights";
 type CalendarProps = {
   value: string;
   minimum: string;
-  price: (day: string) => number;
+  token: string;
+  count: number;
+  klass: string;
+  direct: boolean;
+  from: string;
+  to: string;
   onSelect: (iso: string) => void;
 };
 const firstOfMonth = (date: string) => date.slice(0, 8) + "01";
-export function Calendar({ value, minimum, onSelect, price }: CalendarProps) {
+export function Calendar({
+  value,
+  minimum,
+  onSelect,
+  token,
+  count,
+  klass,
+  direct,
+  from,
+  to,
+}: CalendarProps) {
   const [month, setMonth] = useState(() => firstOfMonth(value));
+  const result = useSchedule(token, from, month, klass, count, direct, 31, to);
+  const price = (d: string) =>
+    minPrice((result?.list ?? []).filter((f) => f.date === d));
   const first = new Date(month + "T12:00:00Z");
   const year = first.getUTCFullYear(),
     index = first.getUTCMonth();
@@ -75,7 +94,7 @@ export function Calendar({ value, minimum, onSelect, price }: CalendarProps) {
                 accessibilityState={{ selected, disabled }}
                 accessibilityLabel={
                   dateLabel(iso) +
-                  (disabled ? "" : ", " + price(iso) + " manat")
+                  (disabled || !price(iso) ? "" : ", " + price(iso) + " manat")
                 }
                 disabled={disabled}
                 onPress={() => onSelect(iso)}
@@ -96,7 +115,7 @@ export function Calendar({ value, minimum, onSelect, price }: CalendarProps) {
                 <T bold={selected} color={selected ? C.white : C.ink}>
                   {d}
                 </T>
-                {!disabled && (
+                {!disabled && price(iso) != null && (
                   <T size={12} color={selected ? C.white : C.muted}>
                     {price(iso)}₼
                   </T>

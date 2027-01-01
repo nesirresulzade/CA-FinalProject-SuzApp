@@ -5,7 +5,6 @@ import { FlightLine, Glyph } from "../../shared/ui/Scenery";
 import { feedback } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { routePrice } from "../../api/flights/mockFlights";
 import { stopLabel, cities, dateISO, dateLabel } from "../../shared/model";
 
 export function Results({
@@ -29,8 +28,12 @@ export function Results({
   choices,
   setFlight,
   go,
+  routePrice,
+  searchStatus,
 }: Pick<
   Journey,
+  | "routePrice"
+  | "searchStatus"
   | "back"
   | "here"
   | "there"
@@ -104,7 +107,9 @@ export function Results({
                 {dateLabel(d, true)}
               </T>
               <T size={12} color={i === 1 ? C.lime : C.muted}>
-                {routePrice(here, there, d)} ₼
+                {routePrice(here, there, d) != null
+                  ? routePrice(here, there, d) + " ₼"
+                  : "—"}
               </T>
             </Card>
           </Pressable>
@@ -145,11 +150,12 @@ export function Results({
         </View>
       </View>
 
+      {!choices.length && <T center>{searchStatus}</T>}
       {choices.map((f) => (
         <Pressable
           accessibilityRole="button"
           style={feedback}
-          key={f.code}
+          key={f.id}
           onPress={() => {
             setFlight(f);
             go("details");
@@ -159,12 +165,13 @@ export function Results({
             <View style={s.row}>
               <View
                 style={{
-                  backgroundColor: (
-                    { J2: "#0073b4", TK: "#bd283b", VF: "#c34a09" } as Record<
-                      string,
-                      string
-                    >
-                  )[f.code.split(" ")[0]],
+                  backgroundColor:
+                    (
+                      { J2: "#0073b4", TK: "#bd283b", VF: "#c34a09" } as Record<
+                        string,
+                        string
+                      >
+                    )[f.code.split(" ")[0]] ?? C.ink,
                   width: 30,
                   height: 30,
                   borderRadius: 10,

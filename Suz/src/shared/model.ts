@@ -21,7 +21,7 @@ export const seats: Seat[] = ROWS.flatMap((row) =>
     letter,
     x: xs[i],
     z: rowZ(row),
-    busy: (row * 7 + i * 3) % 13 === 0,
+    busy: false,
     extra: row === 10,
     cabin: row <= 2 ? "Biznes" : "Ekonom",
   })),
@@ -35,26 +35,31 @@ export const positionName = (s: Seat) =>
     : "CD".includes(s.letter)
       ? "Koridor kənarı"
       : "Orta";
-export const cities: Record<string, string> = {
-  GYD: "Bakı",
-  IST: "İstanbul",
-  TBS: "Tbilisi",
-  ESB: "Ankara",
+export const cities: Record<string, string> = {};
+export type Fare = "Light" | "Standard" | "Flex";
+export type FareRule = {
+  code: Fare;
+  addOn: number;
+  normalFee: number;
+  businessFee: number;
+  extraFee: number;
 };
-export const fares = ["Light", "Standard", "Flex"] as const;
-export type Fare = (typeof fares)[number];
-export const fareFee = (f: Fare) => ({ Light: 0, Standard: 36, Flex: 96 })[f];
+export const rules = {} as Record<Fare, FareRule>;
+export const fareFee = (f: Fare) => rules[f].addOn;
 export const seatFee = (s: Seat, f: Fare) =>
-  f === "Flex"
-    ? 0
-    : s.cabin === "Biznes"
-      ? 45
-      : s.extra
-        ? 24
-        : f === "Standard"
-          ? 0
-          : 12;
+  s.cabin === "Biznes"
+    ? rules[f].businessFee
+    : s.extra
+      ? rules[f].extraFee
+      : rules[f].normalFee;
 export interface Ticket {
+  id: string;
+  bookingId: string;
+  fare: Fare;
+  departure: string;
+  boarding: string;
+  cancelled: string | null;
+  refundable: boolean;
   ref: string;
   name: string;
   from: string;

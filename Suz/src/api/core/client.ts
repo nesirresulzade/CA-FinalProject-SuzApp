@@ -7,6 +7,14 @@ const base =
       ? "http://10.0.2.2:5001"
       : "http://localhost:5001")
   ).replace(/\/$/, "") + "/api/v1";
+export class RequestError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 export async function request<T>(
   path: string,
   body?: object,
@@ -25,7 +33,8 @@ export async function request<T>(
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok)
-      throw new Error(
+      throw new RequestError(
+        response.status,
         response.status === 401
           ? "E-poçt və ya şifrə yanlışdır."
           : response.status === 409 && path === "/mobile/auth/register"

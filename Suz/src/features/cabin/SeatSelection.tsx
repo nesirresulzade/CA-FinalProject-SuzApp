@@ -15,9 +15,15 @@ export function SeatSelection({
   seatStep,
   seat,
   setSeat,
+  setMessage,
   hasSeat,
   setHasSeat,
-  fare,
+  seatFare: fare,
+  reserved,
+  activeFlight,
+  inventoryStatus,
+  suggestions,
+  message,
   go,
   blocked,
   pickSeat,
@@ -32,9 +38,15 @@ export function SeatSelection({
   | "seatStep"
   | "seat"
   | "setSeat"
+  | "setMessage"
   | "hasSeat"
   | "setHasSeat"
-  | "fare"
+  | "seatFare"
+  | "reserved"
+  | "activeFlight"
+  | "inventoryStatus"
+  | "suggestions"
+  | "message"
   | "go"
   | "blocked"
   | "pickSeat"
@@ -46,45 +58,49 @@ export function SeatSelection({
     >
       <Header back={back} title={"Oturacaq seçimi"} />
       <T color={C.muted} size={13}>
-        Airbus A320 ·{" "}
+        {activeFlight?.aircraft} · {activeFlight?.code} ·{" "}
         {assigned.length >= count
           ? dest + " → " + origin
           : origin + " → " + dest}{" "}
         · {seatStep}/{count} sərnişin
       </T>
-      <SeatMap
-        reserved={assigned.slice(Math.floor(assigned.length / count) * count)}
-        selected={hasSeat ? seat : null}
-        initialRow={seat.row}
-        onSelect={(choice) => {
-          setSeat(choice);
-          setHasSeat(true);
-        }}
-      />
+      {!!message && <T>{message}</T>}
+      {inventoryStatus ? (
+        <T>{inventoryStatus}</T>
+      ) : (
+        <SeatMap
+          reserved={reserved}
+          selected={hasSeat ? seat : null}
+          initialRow={seat.row}
+          onSelect={(choice) => {
+            if (reserved.includes(choice.id) || choice.cabin !== klass) return;
+            setMessage("");
+            setSeat(choice);
+            setHasSeat(true);
+          }}
+        />
+      )}
       {!hasSeat ? (
         <View style={{ paddingVertical: 6, gap: 10 }}>
           <T center color={C.muted}>
-            {klass === "Ekonom"
-              ? "Baxış üçün 12A, 11A və ya 12B seçin."
-              : "Baxış üçün biznes sinfindən oturacaq seçin."}
+            Boş oturacaq seçin. 3D baxış bron yaratmır.
           </T>
           <View style={s.row}>
-            {(klass === "Ekonom"
-              ? ["11A", "12A", "12B"]
-              : ["1A", "1B", "2A"]
-            ).map((id) => (
-              <View key={id} style={{ flex: 1 }}>
-                <Btn
-                  secondary
-                  onPress={() => {
-                    setSeat(seatById[id]);
-                    setHasSeat(true);
-                  }}
-                >
-                  {id}
-                </Btn>
-              </View>
-            ))}
+            {!inventoryStatus &&
+              suggestions.map(({ id }) => (
+                <View key={id} style={{ flex: 1 }}>
+                  <Btn
+                    secondary
+                    onPress={() => {
+                      setMessage("");
+                      setSeat(seatById[id]);
+                      setHasSeat(true);
+                    }}
+                  >
+                    {id}
+                  </Btn>
+                </View>
+              ))}
           </View>
         </View>
       ) : (
@@ -109,7 +125,7 @@ export function SeatSelection({
               ? seat.cabin !== klass
                 ? klass + " sinfindən oturacaq seçin"
                 : "×  Bron edilib"
-              : "Oturacağı təsdiqlə"}
+              : "Seçimlə davam et"}
           </Btn>
         </Card>
       )}

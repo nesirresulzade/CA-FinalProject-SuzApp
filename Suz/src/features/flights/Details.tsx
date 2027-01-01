@@ -5,8 +5,14 @@ import { Glyph } from "../../shared/ui/Scenery";
 
 import { Header, RouteCard } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { airports } from "../../api/airports/mockAirports";
-import { stopLabel, dateLabel, fares, fareFee } from "../../shared/model";
+import { airports } from "../../api/airports/catalog";
+import {
+  stopLabel,
+  dateLabel,
+  rules,
+  type Fare,
+  fareFee,
+} from "../../shared/model";
 
 export function Details({
   back,
@@ -49,7 +55,9 @@ export function Details({
             <View style={{ flex: 1, gap: 4 }}>
               <T bold>{airports[code]}</T>
               <T size={13} color={C.muted}>
-                {i ? "Beynəlxalq terminal" : "Terminal 1 · Airbus A320"}
+                {i
+                  ? flight.arrival.slice(0, 10)
+                  : flight.terminal + " · " + flight.aircraft}
               </T>
             </View>
           </View>
@@ -63,7 +71,7 @@ export function Details({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 10 }}
       >
-        {fares.map((f, i) => (
+        {(Object.keys(rules) as Fare[]).map((f, i) => (
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: fare === f }}
