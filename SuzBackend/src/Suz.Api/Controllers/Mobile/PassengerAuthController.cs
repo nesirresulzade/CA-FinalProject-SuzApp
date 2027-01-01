@@ -12,7 +12,7 @@ namespace Suz.Api.Controllers.Mobile;
 
 [ApiController]
 [Tags("Sərnişin hesabı")]
-[Route("api/v1/auth")]
+[Route("api/v1/mobile/auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PassengerAuthController(
     UserManager<SuzUser> users,
@@ -44,7 +44,7 @@ public sealed class PassengerAuthController(
         };
         var result = await users.CreateAsync(user, request.Password);
         if (result.Succeeded)
-            return Created("/api/v1/me", new RegisteredPassenger(user.Id, user.DisplayName, user.Email!));
+            return Created("/api/v1/mobile/me", new RegisteredPassenger(user.Id, user.DisplayName, user.Email!));
 
         if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
             return Problem(statusCode: 409, title: "Bu e-poçt ünvanı ilə hesab artıq mövcuddur.");
@@ -122,7 +122,7 @@ public sealed class PassengerAuthController(
     }
 
     [Authorize]
-    [HttpGet("/api/v1/me")]
+    [HttpGet("/api/v1/mobile/me")]
     [EndpointSummary("Daxil olmuş sərnişinin profilinə bax")]
     [ProducesResponseType<PassengerProfile>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]

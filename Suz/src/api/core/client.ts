@@ -28,7 +28,7 @@ export async function request<T>(
       throw new Error(
         response.status === 401
           ? "E-poçt və ya şifrə yanlışdır."
-          : response.status === 409 && path === "/auth/register"
+          : response.status === 409 && path === "/mobile/auth/register"
             ? "Bu ünvan artıq qeydiyyatdan keçib. Daxil ol."
             : response.status === 429
               ? "Bir dəqiqə sonra yenidən cəhd et."
