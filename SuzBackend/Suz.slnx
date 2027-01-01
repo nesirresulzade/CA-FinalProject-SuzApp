@@ -5,4 +5,7 @@
     <Project Path="src/Suz.Domain/Suz.Domain.csproj" />
     <Project Path="src/Suz.Infrastructure/Suz.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Suz.Api.Smoke/Suz.Api.Smoke.csproj" />
+  </Folder>
 </Solution>
