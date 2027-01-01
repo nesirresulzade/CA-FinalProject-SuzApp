@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { validDate } from "../../shared/dates";
-import { dateISO, seatById, seatFee, fareFee } from "../../shared/model";
+import { dateISO, seatById, seatFee, fareFee, rules } from "../../shared/model";
 import {
   pay,
   release,
@@ -28,7 +28,7 @@ export function useCheckout(
   save: (id: string) => Promise<void>,
   onBooked: () => void,
   setMessage: (s: string) => void,
-  reselect: () => void,
+  reselect: (changed: boolean) => void,
 ) {
   const [people, setPeople] = useState<Person[]>([]),
     [personIdx, setPersonIdx] = useState(0),
@@ -67,7 +67,7 @@ export function useCheckout(
       if (e instanceof RequestError && e.status === 409) {
         pending.current = null;
         setOrder(undefined);
-        reselect();
+        reselect(e.code === "OFFER_CHANGED");
       } else
         setMessage(
           e instanceof RequestError && e.status === 400
@@ -105,6 +105,8 @@ export function useCheckout(
         total,
         legs: legs.map((l) => ({
           flightId: l.flight.id,
+          flightVersion: l.flight.version,
+          fareVersion: rules[l.fare].version,
           fare: l.fare,
           seats: l.seats,
         })),

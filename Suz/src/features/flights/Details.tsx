@@ -71,7 +71,7 @@ export function Details({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 10 }}
       >
-        {(Object.keys(rules) as Fare[]).map((f, i) => (
+        {(Object.keys(rules) as Fare[]).map((f) => (
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: fare === f }}
@@ -93,13 +93,12 @@ export function Details({
                 {fare === f && <Glyph name="check" color={C.lime} />}
               </View>
               <T color={fare === f ? "white" : C.muted} size={13}>
-                {
-                  [
-                    "10 kq əl yükü\nÖdənişli oturacaq",
-                    "23 kq baqaj\nStandart oturacaq",
-                    "Baqaj və oturacaq\nBiletin qaytarılması",
-                  ][i]
-                }
+                {rules[f].description}
+              </T>
+              <T size={12} color={fare === f ? C.lime : C.muted}>
+                {rules[f].refundable
+                  ? "Minikdən əvvəl geri qaytarılır"
+                  : "Geri qaytarılmır"}
               </T>
               <T bold color={fare === f ? C.lime : C.ink}>
                 {flight.price + fareFee(f)} ₼

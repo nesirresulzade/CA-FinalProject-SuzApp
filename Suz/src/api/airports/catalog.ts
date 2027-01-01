@@ -7,11 +7,9 @@ import {
   type FareRule,
 } from "../../shared/model";
 export const airports: Record<string, string> = {};
-export async function loadCatalog() {
+export async function loadCatalog(accept: () => boolean = () => true) {
   const [list, plan, pricing] = await Promise.all([
-    request<{ city: string; code: string; name: string }[]>(
-      "/airports?limit=100",
-    ),
+    request<{ city: string; code: string; name: string }[]>("/airports/active"),
     request<{
       seats: { code: string; extraLegroom: boolean; cabin: string }[];
     }>("/layouts/SUZ-144"),
@@ -24,6 +22,8 @@ export async function loadCatalog() {
     !pricing.fares.length
   )
     throw Error("Kataloq uyğun deyil");
+  if (!accept()) return;
+  for (const k of Object.keys(rules)) delete rules[k];
   for (const k of Object.keys(cities)) {
     delete cities[k];
     delete airports[k];

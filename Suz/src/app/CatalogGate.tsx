@@ -7,7 +7,7 @@ export function CatalogGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     set("loading");
-    loadCatalog()
+    loadCatalog(() => live)
       .then(() => live && set("ready"))
       .catch(() => live && set("failed"));
     return () => {

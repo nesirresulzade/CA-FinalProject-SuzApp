@@ -36,15 +36,18 @@ export const positionName = (s: Seat) =>
       ? "Koridor kənarı"
       : "Orta";
 export const cities: Record<string, string> = {};
-export type Fare = "Light" | "Standard" | "Flex";
+export type Fare = string;
 export type FareRule = {
+  version: number;
+  description: string;
+  refundable: boolean;
   code: Fare;
   addOn: number;
   normalFee: number;
   businessFee: number;
   extraFee: number;
 };
-export const rules = {} as Record<Fare, FareRule>;
+export const rules = Object.create(null) as Record<Fare, FareRule>;
 export const fareFee = (f: Fare) => rules[f].addOn;
 export const seatFee = (s: Seat, f: Fare) =>
   s.cabin === "Biznes"

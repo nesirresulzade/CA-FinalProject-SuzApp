@@ -239,7 +239,7 @@ export function Trips({
               </>
             ) : (
               <Btn secondary onPress={() => setConfirm(t.id)}>
-                Flex biletini ləğv et
+                {"Bileti ləğv et · " + t.fare}
               </Btn>
             ))}
         </View>
