@@ -4,7 +4,8 @@ import { Glyph } from "../../shared/ui/Scenery";
 import { Card, C, s, T, feedback } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
-import { dateISO, dayMonth, cities } from "../../shared/model";
+import { activeTrip } from "../../api/trips/tickets";
+import { dayMonth, cities } from "../../shared/model";
 
 export function Profile({
   regName,
@@ -24,7 +25,7 @@ export function Profile({
   | "openTicket"
   | "setTripTab"
 >) {
-  const active = tickets.filter((t) => t.date >= dateISO(0)).length;
+  const active = tickets.filter(activeTrip).length;
   const passengers = Array.from(
     new Set([regName, ...tickets.map((t) => t.name)]),
   );
@@ -95,7 +96,9 @@ export function Profile({
             "Ziyarət etdiyin şəhərlər",
             String(
               new Set(
-                tickets.filter((t) => t.date < dateISO(0)).map((t) => t.to),
+                tickets
+                  .filter((t) => !t.cancelled && !activeTrip(t))
+                  .map((t) => t.to),
               ).size,
             ),
           ],

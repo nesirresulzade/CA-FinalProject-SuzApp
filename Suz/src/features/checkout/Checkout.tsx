@@ -4,7 +4,7 @@ import { C, Field, T } from "../../shared/ui/ui";
 import { Header } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
 import { dayMonth } from "../../shared/model";
-import { type Person } from "../../api/checkout/mockPayment";
+import { type Person } from "../../api/checkout/booking";
 
 function formatBirthday(text: string) {
   return text
@@ -45,9 +45,14 @@ export function Passenger({
         <T bold color={C.action}>
           {round ? outbound.code : flight.code} · {dayMonth(date)} ·{" "}
           {assigned[personIdx]}{" "}
+          {round && " · " + flight.code + " · " + assigned[count + personIdx]}{" "}
           {count > 1 ? ` · ${personIdx + 1}/${count}` : ""}
         </T>
       </View>
+      <T size={13}>
+        Son sərnişindən sonra təsdiqlədiyiniz yerlər ödəniş üçün ən çox 10
+        dəqiqə saxlanacaq.
+      </T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {(
           [

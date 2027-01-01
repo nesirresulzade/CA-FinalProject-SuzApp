@@ -38,14 +38,16 @@ const screens: Record<
   notifications: Notifications,
 };
 export function JourneyNavigator({
+  token,
   profile,
   logout,
 }: {
+  token: string;
   profile: Identity;
   logout: () => void;
 }) {
-  const journey = useJourney(profile, logout);
-  const { page, seat, setSeat, blocked, back, pickSeat, fare } = journey;
+  const journey = useJourney(profile, logout, token);
+  const { page, seat, setSeat, blocked, back, pickSeat } = journey;
   const fade = usePageFade(page);
   const homeNav = ["home", "trips", "profile"].includes(page);
   if (page === "cabin")
@@ -54,7 +56,7 @@ export function JourneyNavigator({
         seat={seat}
         setSeat={setSeat}
         unavailable={blocked}
-        price={seatFee(seat, fare)}
+        price={seatFee(seat, journey.seatFare)}
         back={back}
         confirm={pickSeat}
       />

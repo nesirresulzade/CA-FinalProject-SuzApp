@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { dateISO, seatById, Ticket } from "../shared/model";
-import { flights, routeFlights } from "../api/flights/mockFlights";
+import { activeTrip } from "../api/trips/tickets";
 import {
   useFlightSearch,
   type Picker,
@@ -11,7 +11,7 @@ import { useTrips } from "../features/trips/useTrips";
 import { useCheckout } from "../features/checkout/useCheckout";
 import type { Profile } from "../api/profile/getProfile";
 import { validDate } from "../shared/dates";
-import type { Person } from "../api/checkout/mockPayment";
+import type { Person } from "../api/checkout/booking";
 export type Page =
   | "home"
   | "route"
@@ -27,13 +27,17 @@ export type Page =
   | "trips"
   | "profile"
   | "notifications";
-export function useJourney(profile: Profile, logout: () => void) {
+export function useJourney(
+  profile: Profile,
+  logout: () => void,
+  token: string,
+) {
   const [page, setPage] = useState<Page>("home"),
     [history, setHistory] = useState<Page[]>([]),
     [message, setMessage] = useState("");
   const { displayName: regName, email } = profile;
   const display = regName.split(/\s+/)[0];
-  const search = useFlightSearch();
+  const search = useFlightSearch(token);
   const {
     origin,
     setOrigin,
@@ -59,9 +63,17 @@ export function useJourney(profile: Profile, logout: () => void) {
     setLeg,
     setFare,
   } = search;
-  const selection = useSeatSelection(klass, count, round);
+  const selection = useSeatSelection(
+    klass,
+    count,
+    round,
+    token,
+    round ? outbound : flight,
+    flight,
+    page,
+  );
   const { assigned, setAssigned, setSeat, setHasSeat, firstSeat } = selection;
-  const trips = useTrips(profile.id);
+  const trips = useTrips(token, page);
   const { setCurrent } = trips;
   const payment = useCheckout(
     search,
@@ -69,6 +81,15 @@ export function useJourney(profile: Profile, logout: () => void) {
     trips.save,
     () => root("pass"),
     setMessage,
+    () => {
+      setAssigned([]);
+      setHasSeat(false);
+      setPage("map");
+      setHistory((h) => h.filter((p) => p !== "passenger" && p !== "map"));
+      setMessage(
+        "Oturacaq artıq boş deyil və ya bronun vaxtı bitib. Yenidən seçin.",
+      );
+    },
   );
   const { personIdx, setPersonIdx, setPeople, busy } = payment;
   const passenger = (): Person => ({
@@ -86,14 +107,19 @@ export function useJourney(profile: Profile, logout: () => void) {
     setPage(p);
   };
   const root = (p: Page) => {
-    if (p === "home") setRound(false);
+    if (p === "home") {
+      setRound(false);
+      setLeg(0);
+      setAssigned([]);
+    }
     setMessage("");
     setPicker("");
     setHistory([]);
     setPage(p);
   };
-  const back = () => {
+  const back = async () => {
     if (busy) return;
+    if (page === "pay" && !(await payment.abandon())) return;
     if (picker) {
       setPicker("");
       return;
@@ -173,13 +199,15 @@ export function useJourney(profile: Profile, logout: () => void) {
     setSort("Ən ucuz");
     setLeg(0);
     setAssigned([]);
-    setFlight(flights[0]);
+    setFlight(undefined);
+    setOutbound(undefined);
     setFare("Light");
     go(page === "route" ? "routeSummary" : "results");
   };
   const detailsNext = () => {
     if (round && leg === 0) {
       setOutbound(flight);
+      search.setOutFare(search.fare);
       setLeg(1);
       go("results");
       return;
@@ -206,7 +234,7 @@ export function useJourney(profile: Profile, logout: () => void) {
   };
   const openTicket = (t: Ticket) => {
     setCurrent(t);
-    go(t.date < dateISO(0) ? "pastPass" : "pass");
+    go(activeTrip(t) ? "pass" : "pastPass");
   };
   const openPick = (key: Picker) => {
     setMessage("");
@@ -217,7 +245,12 @@ export function useJourney(profile: Profile, logout: () => void) {
     setCount(1);
     setRound(false);
     setLeg(0);
-    setFlight(routeFlights(origin, dest, date)[0]);
+    const candidate = search.routeFlights(origin, dest, date)[0];
+    if (!candidate) {
+      go("results");
+      return;
+    }
+    setFlight(candidate);
     setHasSeat(true);
     setFare("Light");
     setAssigned([]);
@@ -228,6 +261,7 @@ export function useJourney(profile: Profile, logout: () => void) {
   return {
     ...search,
     ...selection,
+    seatFare: round && assigned.length < count ? search.outFare : search.fare,
     ...payment,
     ...trips,
     page,

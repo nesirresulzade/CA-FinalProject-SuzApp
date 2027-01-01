@@ -1,49 +1,62 @@
-import { useEffect, useState } from "react";
-
-import { dateISO, Ticket } from "../../shared/model";
-import { seed, getTickets, saveTickets } from "../../api/trips/localTickets";
-export function useTrips(userId: string) {
+import { useState, useEffect } from "react";
+import type { Ticket } from "../../shared/model";
+import { getTickets, refund, activeTrip } from "../../api/trips/tickets";
+export function useTrips(token: string, page: string) {
   const [tickets, setTickets] = useState<Ticket[]>([]),
-    [current, setCurrent] = useState<Ticket>(seed),
+    [current, setCurrent] = useState<Ticket>(),
     [tripTab, setTripTab] = useState("Aktiv uçuşlar");
-
-  const [ready, setReady] = useState(false);
+  const [tripError, error] = useState(""),
+    [ready, setReady] = useState(false);
   useEffect(() => {
-    let mounted = true;
-    async function load() {
-      try {
-        const saved = await getTickets(userId);
-        if (mounted) setTickets(saved);
-      } catch {
-        if (mounted) setTickets([]);
-      } finally {
-        if (mounted) setReady(true);
-      }
-    }
-    void load();
+    if (!["home", "trips", "profile", "notifications"].includes(page)) return;
+    let live = true;
+    getTickets(token)
+      .then((rows) => {
+        if (live) {
+          setTickets(rows);
+          error("");
+        }
+      })
+      .catch(() => {
+        if (live) error("Biletlər yüklənmədi.");
+      })
+      .finally(() => {
+        if (live) setReady(true);
+      });
     return () => {
-      mounted = false;
+      live = false;
     };
-  }, [userId]);
-  const upcoming = tickets
-    .filter((t) => t.date >= dateISO(0))
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  async function save(created: Ticket[]) {
-    if (!ready || !created.length) throw Error("Bilet siyahısı hazır deyil");
-    const next = [...created, ...tickets];
-    await saveTickets(userId, next);
-    setTickets(next);
-    setCurrent(created[0]);
+  }, [token, page]);
+  async function save(id: string) {
+    const rows = await getTickets(token),
+      ticket = rows.find((t) => t.bookingId === id);
+    if (!ticket) throw Error("Bilet tapılmadı");
+    setTickets(rows);
+    setCurrent(ticket);
     setTripTab("Aktiv uçuşlar");
   }
+  async function cancel(id: string) {
+    try {
+      await refund(token, id);
+      setTickets(await getTickets(token));
+      error("");
+    } catch {
+      error("Ləğv təsdiqlənmədi. Bileti yenidən yoxlayın.");
+    }
+  }
+  const upcoming = tickets
+    .filter(activeTrip)
+    .sort((a, b) => Date.parse(a.departure) - Date.parse(b.departure))[0];
   return {
     tickets,
-    current,
+    current: current!,
     setCurrent,
     tripTab,
     setTripTab,
     upcoming,
     save,
     ready,
+    cancel,
+    tripError,
   };
 }

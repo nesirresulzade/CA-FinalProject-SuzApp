@@ -7,7 +7,7 @@ import { Platform } from "react-native";
 import { Ticket, dateLabel, boardingTime } from "../../shared/model";
 const data = (t: Ticket) =>
   JSON.stringify({
-    demo: true,
+    ticketId: t.id,
     ref: t.ref,
     flight: t.flight,
     from: t.from,
@@ -43,7 +43,7 @@ const escape = (s: string) =>
 export async function printPass(t: Ticket) {
   const qr = await QRCode.toString(data(t), { type: "svg" });
   const html =
-    '<html><meta charset="UTF-8"><style>body{font:18px Arial;color:#102f38;padding:32px}h1{font-size:40px}svg{width:180px}small{color:#526968}</style><h2>süz</h2><small>DEMO MİNİK TALONU</small><h1>' +
+    '<html><meta charset="UTF-8"><style>body{font:18px Arial;color:#102f38;padding:32px}h1{font-size:40px}svg{width:180px}small{color:#526968}</style><h2>süz</h2><small>SÜZ · MİNİK TALONU</small><h1>' +
     t.from +
     " → " +
     t.to +
@@ -58,7 +58,7 @@ export async function printPass(t: Ticket) {
     "</p><p>Minik " +
     boardingTime(t.time) +
     " · Qapı " +
-    escape(t.gate ?? "B12") +
+    escape(t.gate ?? "—") +
     " · Oturacaq " +
     t.seat +
     "</p>" +
