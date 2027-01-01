@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Suz.Application.Flights;
 
-namespace Suz.Api.Controllers.Mobile;
+namespace Suz.Api.Controllers.Shared;
 
 [ApiController]
 [Tags("Hava limanları")]

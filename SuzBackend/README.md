@@ -56,9 +56,9 @@ Sorğuları [Suz.Api.http](src/Suz.Api/Suz.Api.http) faylından göndərmək ola
 Visual Studio-da `Suz.Api` layihəsini başlanğıc layihəsi seç və **Ctrl+F5** bas. Development mühitində Swagger UI avtomatik açılır. Terminaldan başladıqda [HTTP](http://localhost:5001/swagger/) və ya [HTTPS](https://localhost:7001/swagger/) keçidini seç.
 
 1. `GET /api/v1/airports` daxilində **Try it out** seç, `q` sahəsinə `GYD` yaz və **Execute** bas. Cavabda Bakı görünməlidir.
-2. Sınaq hesabı üçün `POST /api/v1/auth/register` sorğusunda unikal e-poçt ünvanı istifadə et. Bu əməliyyat lokal bazaya hesab yazır.
-3. `POST /api/v1/auth/login` sorğusuna eyni məlumatları daxil et. Cavabdakı `accessToken` dəyərini **Authorize** pəncərəsinə dırnaqsız və `Bearer` prefiksi olmadan yapışdır.
-4. `GET /api/v1/me` ilə profili aç. `POST /api/v1/auth/logout` sorğusundan sonra həmin tokenlə profil sorğusu 401 qaytarmalıdır.
+2. Sınaq hesabı üçün `POST /api/v1/mobile/auth/register` sorğusunda unikal e-poçt ünvanı istifadə et. Bu əməliyyat lokal bazaya hesab yazır.
+3. `POST /api/v1/mobile/auth/login` sorğusuna eyni məlumatları daxil et. Cavabdakı `accessToken` dəyərini **Authorize** pəncərəsinə dırnaqsız və `Bearer` prefiksi olmadan yapışdır.
+4. `GET /api/v1/mobile/me` ilə profili aç. `POST /api/v1/mobile/auth/logout` sorğusundan sonra həmin tokenlə profil sorğusu 401 qaytarmalıdır.
 
 ## Xidmətin yoxlanması
 
@@ -75,11 +75,11 @@ Sorğu gövdəsi JSON formatındadır. Qorunan sorğular üçün `Authorization:
 
 | Sorğu | Giriş | Uğurlu cavab |
 |---|---|---|
-| `POST /api/v1/auth/register` | `displayName`, `email`, `password` | 201 və rol verilməmiş sərnişinin profili |
-| `POST /api/v1/auth/login` | `email`, `password` | 200 və token cütü |
-| `GET /api/v1/me` | Access token | 200 və cari hesabın profili |
-| `POST /api/v1/auth/refresh` | `refreshToken` | 200 və yeni token cütü |
-| `POST /api/v1/auth/logout` | Access token | 204 və hesabın bütün sessiyalarının ləğvi |
+| `POST /api/v1/mobile/auth/register` | `displayName`, `email`, `password` | 201 və rol verilməmiş sərnişinin profili |
+| `POST /api/v1/mobile/auth/login` | `email`, `password` | 200 və token cütü |
+| `GET /api/v1/mobile/me` | Access token | 200 və cari hesabın profili |
+| `POST /api/v1/mobile/auth/refresh` | `refreshToken` | 200 və yeni token cütü |
+| `POST /api/v1/mobile/auth/logout` | Access token | 204 və hesabın bütün sessiyalarının ləğvi |
 
 Access token 15 dəqiqə, refresh token 7 gün qüvvədədir. Çıxışdan sonra əvvəlki tokenlərlə profil və yeniləmə sorğuları 401 qaytarır. Dil hələlik `az` kimi qaytarılır.
 

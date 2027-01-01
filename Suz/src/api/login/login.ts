@@ -7,5 +7,5 @@ export type LoginResponse = {
   tokenType: string;
 };
 export function login(input: Credentials) {
-  return request<LoginResponse>("/auth/login", input);
+  return request<LoginResponse>("/mobile/auth/login", input);
 }
