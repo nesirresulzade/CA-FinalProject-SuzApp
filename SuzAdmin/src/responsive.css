@@ -273,7 +273,7 @@
   .plane-body {
     min-width: 1360px;
   }
-  .seat-row button {
+  .seat-row .seat-cell {
     height: 46px;
   }
   .switch {

@@ -104,7 +104,15 @@ export function App() {
       />
     );
   function screen() {
-    if (op.error) return <p role="alert">{op.error}</p>;
+    if (op.error)
+      return (
+        <p role="alert">
+          {op.error}{" "}
+          <button className="btn" onClick={op.retry}>
+            Yenidən yoxla
+          </button>
+        </p>
+      );
     const loading = <p>Yüklənir…</p>;
     const { flights, seats, team } = op;
     switch (op.active) {
@@ -115,16 +123,25 @@ export function App() {
       case "passengers":
         return <Passengers token={token} expire={expire} />;
       case "flights": {
-        if (!flights || !seats) return loading;
+        if (!flights || (!id && !seats)) return loading;
         const flight = flights.find((f) => f.id === id);
         if (flight) {
           if (!op.manifest) return loading;
-          const bookings = new Map(
-            op.manifest.map((b) => [b.seat, { ...flight, ...b }]),
-          );
-          const booking = bookings.get(seat);
-          if (page === "ticket" && booking && !booking.held)
-            return <TicketPage booking={booking} />;
+          if (
+            !Array.isArray(op.manifest.seats) ||
+            !op.manifest.seats.length ||
+            String(op.manifest.flightId) !== id
+          )
+            return (
+              <p role="alert">
+                Kabin məlumatı uyğun deyil. API-ni yenidən başladın.
+              </p>
+            );
+          const place = op.manifest.seats.find((s) => s.code === seat);
+          if (page === "ticket" && place?.status === "sold")
+            return (
+              <TicketPage booking={{ ...flight, ...place.ticket, seat }} />
+            );
           return (
             <>
               {user.role !== "Support" && flight.status !== "Uçub" && (
@@ -145,13 +162,14 @@ export function App() {
               )}
               <FlightPage
                 flight={flight}
-                bookings={bookings}
-                seats={seats}
-                seat={seat}
+                cabin={op.manifest}
+                refresh={op.refreshSeats}
+                refreshing={op.refreshing}
               />
             </>
           );
         }
+        if (!seats) return <a href="#flights">Reys siyahısına qayıt</a>;
         return (
           <>
             <div className="manage-bar">

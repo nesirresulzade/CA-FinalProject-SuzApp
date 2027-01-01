@@ -38,14 +38,25 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
     }
 
     [HttpGet("flights/{id:long}/seats"), Authorize(Roles = "Admin,Operations,Support")]
-    public async Task<IActionResult> Seats(long id, CancellationToken ct)
+    public async Task<ActionResult<CabinSnapshot>> Seats(long id, CancellationToken ct)
     {
         if (!await db.Flights.AnyAsync(f => f.Id == id && !f.Archived, ct)) return NotFound();
-        var rows = await db.OccupiedAt(clock.GetUtcNow()).AsNoTracking().Where(t => t.FlightId == id).ToListAsync(ct);
-        return Ok(rows.Select(t => new {
-            t.Seat, held = t.Issued == null, name = t.Issued == null ? "Müvəqqəti bron" : t.Name,
-            @ref = t.Issued == null ? "" : t.Reference, t.Fare, price = t.BasePrice, t.Supplement, t.SeatFee, t.Tax
-        }));
+        var now = clock.GetUtcNow();
+        var occupied = await db.OccupiedAt(now).AsNoTracking()
+            .Where(t => t.FlightId == id)
+            .Select(t => new { t.Seat, t.Issued, t.Id, t.Name, t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax })
+            .ToDictionaryAsync(t => t.Seat, ct);
+
+        var seats = Suz144Layout.Seats.Select(place =>
+        {
+            if (!occupied.TryGetValue(place.Code, out var t))
+                return new CabinSeat(place.Code, "available", null);
+            if (t.Issued == null)
+                return new CabinSeat(place.Code, "held", null);
+            return new CabinSeat(place.Code, "sold", new SoldTicket(
+                t.Name, Ticket.FormatReference(t.Id), t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax));
+        }).ToArray();
+        return new CabinSnapshot(id, now, seats);
     }
 
     [HttpGet("overview"), Authorize(Roles = "Admin,Operations,Support")]
@@ -94,3 +105,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
 }
 
 public record FlightStatus(string Gate, bool Delayed);
+
+public record CabinSnapshot(long FlightId, DateTimeOffset AsOf, IReadOnlyList<CabinSeat> Seats);
+public record CabinSeat(string Code, string Status, SoldTicket? Ticket);
+public record SoldTicket(string Name, string Ref, string Fare, decimal Price, decimal Supplement, decimal SeatFee, decimal Tax);
