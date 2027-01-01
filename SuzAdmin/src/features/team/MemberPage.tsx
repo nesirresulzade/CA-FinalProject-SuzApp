@@ -6,7 +6,7 @@ import {
   type Role,
   type Activity,
   type Member,
-} from "../../api/team/mockTeam";
+} from "../../api/team/team";
 const roles = Object.keys(permissions) as Role[];
 export function MemberPage({
   member,
@@ -18,7 +18,7 @@ export function MemberPage({
   const [role, setRole] = useState(member.role);
   const [active, setActive] = useState(member.active);
   const changed = role !== member.role || active !== member.active;
-  function save() {
+  async function save() {
     const changes = [
       role !== member.role ? member.role + " → " + role : "",
       active !== member.active
@@ -27,12 +27,12 @@ export function MemberPage({
           : "Giriş dayandırıldı"
         : "",
     ].filter(Boolean);
-    record(
+    const ok = await record(
       role !== member.role ? "Rol təyin edildi" : "Giriş statusu dəyişdi",
       member.name + " · " + changes.join(" · "),
       { ...member, role, active },
     );
-    location.hash = "team";
+    if (ok) location.hash = "team";
   }
   return (
     <>
@@ -65,7 +65,7 @@ export function MemberPage({
             <Avatar name={member.name} />
             <div>
               <h2>{member.name}</h2>
-              <small>{member.id}@suz.example</small>
+              <small>{member.email}</small>
             </div>
           </div>
           <div className="line">

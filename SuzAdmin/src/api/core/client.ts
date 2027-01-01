@@ -14,15 +14,18 @@ export async function request<T>(
     signal,
   }: { token?: string; body?: object; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const response = await fetch(api + path, {
-    method: body ? "POST" : "GET",
-    signal: signal ?? AbortSignal.timeout(12000),
-    headers: {
-      ...(body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: "Bearer " + token } : {}),
+  const response = await fetch(
+    (path.startsWith("/layouts/") ? api.slice(0, -6) : api) + path,
+    {
+      method: body ? "POST" : "GET",
+      signal: signal ?? AbortSignal.timeout(12000),
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
     },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  );
   if (!response.ok) throw new ApiError(response.status);
   return response.status === 204 ? (undefined as T) : response.json();
 }

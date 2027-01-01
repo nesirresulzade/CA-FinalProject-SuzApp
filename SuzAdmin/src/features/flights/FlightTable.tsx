@@ -1,18 +1,14 @@
 import { ChevronRight, Plane } from "lucide-react";
 import { Next, Status } from "../../shared/ui/UI";
-import {
-  capacity,
-  percent,
-  route,
-  trip,
-  type Flight,
-} from "../../api/flights/mockFlights";
+import { percent, route, trip, type Flight } from "../../api/flights/flights";
 
 export function FlightTable({
   items,
+  capacity,
   short = false,
 }: {
   items: Flight[];
+  capacity: number;
   short?: boolean;
 }) {
   return (

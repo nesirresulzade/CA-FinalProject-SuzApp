@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { Avatar, Heading, Status } from "../../shared/ui/UI";
-import { permissions, type Role, type Member } from "../../api/team/mockTeam";
+import { permissions, type Role, type Member } from "../../api/team/team";
 const roles = Object.keys(permissions) as Role[];
 export function Team({ team }: { team: Member[] }) {
   return (
@@ -33,7 +33,7 @@ export function Team({ team }: { team: Member[] }) {
                       <Avatar name={m.name} />
                       <div>
                         <b>{m.name}</b>
-                        <small>{m.id}@suz.example</small>
+                        <small>{m.email}</small>
                       </div>
                     </div>
                   </td>

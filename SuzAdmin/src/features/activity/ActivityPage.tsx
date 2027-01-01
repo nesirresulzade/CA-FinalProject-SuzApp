@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Avatar, Heading } from "../../shared/ui/UI";
-import { type Member, type Entry } from "../../api/team/mockTeam";
+import { type Member, type Entry } from "../../api/team/team";
 export function ActivityPage({
   logs,
   team,
@@ -42,7 +42,9 @@ export function ActivityPage({
         >
           <option value="">Bütün əməkdaşlar</option>
           {team.map((m) => (
-            <option key={m.id}>{m.name}</option>
+            <option key={m.id} value={m.email}>
+              {m.name}
+            </option>
           ))}
         </select>
       </div>
@@ -66,7 +68,7 @@ export function ActivityPage({
                 <tr key={i}>
                   <td>
                     {log.time}
-                    <small>{log.date || "05.12.2026"}</small>
+                    <small>{log.date}</small>
                   </td>
                   <td>
                     <div className="person">
