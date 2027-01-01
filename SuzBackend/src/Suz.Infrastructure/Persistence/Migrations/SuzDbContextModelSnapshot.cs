@@ -95,6 +95,12 @@ namespace Suz.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
@@ -110,7 +116,8 @@ namespace Suz.Infrastructure.Persistence.Migrations
                             City = "Bakı",
                             Code = "GYD",
                             Name = "Heydər Əliyev",
-                            TimeZoneId = "Asia/Baku"
+                            TimeZoneId = "Asia/Baku",
+                            Version = new byte[0]
                         },
                         new
                         {
@@ -119,7 +126,8 @@ namespace Suz.Infrastructure.Persistence.Migrations
                             City = "İstanbul",
                             Code = "IST",
                             Name = "İstanbul Hava Limanı",
-                            TimeZoneId = "Europe/Istanbul"
+                            TimeZoneId = "Europe/Istanbul",
+                            Version = new byte[0]
                         },
                         new
                         {
@@ -128,7 +136,8 @@ namespace Suz.Infrastructure.Persistence.Migrations
                             City = "Tbilisi",
                             Code = "TBS",
                             Name = "Tbilisi Hava Limanı",
-                            TimeZoneId = "Asia/Tbilisi"
+                            TimeZoneId = "Asia/Tbilisi",
+                            Version = new byte[0]
                         },
                         new
                         {
@@ -137,7 +146,8 @@ namespace Suz.Infrastructure.Persistence.Migrations
                             City = "Ankara",
                             Code = "ESB",
                             Name = "Esenboğa Hava Limanı",
-                            TimeZoneId = "Europe/Istanbul"
+                            TimeZoneId = "Europe/Istanbul",
+                            Version = new byte[0]
                         });
                 });
 
@@ -156,6 +166,9 @@ namespace Suz.Infrastructure.Persistence.Migrations
                     b.Property<string>("Airline")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("Arrival")
                         .HasColumnType("datetimeoffset");
@@ -200,6 +213,12 @@ namespace Suz.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DestinationId");
@@ -212,6 +231,80 @@ namespace Suz.Infrastructure.Persistence.Migrations
                     b.ToTable("Flights", "ops", t =>
                         {
                             t.HasCheckConstraint("CK_Flight", "[Departure] < [Arrival] AND [OriginId] <> [DestinationId] AND [Economy]>0 AND [Business]>0 AND [Tax]>=0");
+                        });
+                });
+
+            modelBuilder.Entity("Suz.Domain.Pricing.FareRule", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal>("AddOn")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("BusinessFee")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<decimal>("ExtraFee")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("NormalFee")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<bool>("Refundable")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Fares", "cat");
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "Light",
+                            AddOn = 0m,
+                            BusinessFee = 45m,
+                            Description = "10 kq əl yükü · Ödənişli oturacaq",
+                            ExtraFee = 24m,
+                            NormalFee = 12m,
+                            Refundable = false,
+                            Version = 1
+                        },
+                        new
+                        {
+                            Code = "Standard",
+                            AddOn = 36m,
+                            BusinessFee = 45m,
+                            Description = "23 kq baqaj · Standart oturacaq",
+                            ExtraFee = 24m,
+                            NormalFee = 0m,
+                            Refundable = false,
+                            Version = 1
+                        },
+                        new
+                        {
+                            Code = "Flex",
+                            AddOn = 96m,
+                            BusinessFee = 0m,
+                            Description = "Baqaj və oturacaq · Biletin qaytarılması",
+                            ExtraFee = 0m,
+                            NormalFee = 0m,
+                            Refundable = true,
+                            Version = 1
                         });
                 });
 
@@ -342,6 +435,9 @@ namespace Suz.Infrastructure.Persistence.Migrations
                     b.Property<string>("PassengerProtected")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Refundable")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Seat")
                         .IsRequired()

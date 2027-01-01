@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Suz.Domain.Flights;
 using Suz.Domain.Sales;
+using Suz.Domain.Pricing;
 using Suz.Infrastructure.Identity;
 
 namespace Suz.Infrastructure.Persistence;
@@ -9,7 +10,16 @@ internal static class OperationsModel
 {
     public static void ConfigureOperations(this ModelBuilder model)
     {
+        model.Entity<Airport>().Property(x => x.Version).IsRowVersion();
+        var fare = model.Entity<FareRule>();
+        fare.ToTable("Fares", "cat");
+        fare.HasKey(x => x.Code);
+        fare.Property(x => x.Code).HasMaxLength(32);
+        fare.Property(x => x.Description).HasMaxLength(180);
+        fare.Property(x => x.Version).IsConcurrencyToken();
+        fare.HasData(FareRule.Light, FareRule.Standard, FareRule.Flex);
         var f = model.Entity<ScheduledFlight>();
+        f.Property(x => x.Version).IsRowVersion();
         f.ToTable("Flights", "ops", t => t.HasCheckConstraint("CK_Flight", "[Departure] < [Arrival] AND [OriginId] <> [DestinationId] AND [Economy]>0 AND [Business]>0 AND [Tax]>=0"));
         f.Property(x => x.Code).HasMaxLength(16);
         f.HasIndex(x => new { x.Code, x.Departure }).IsUnique();

@@ -4,11 +4,11 @@ namespace Suz.Domain.Pricing;
 
 public sealed record FareRule(
     string Code, int Version, decimal AddOn, decimal NormalFee,
-    decimal ExtraFee, decimal BusinessFee, bool Refundable)
+    decimal ExtraFee, decimal BusinessFee, bool Refundable, string Description = "")
 {
-    public static FareRule Light { get; } = new("Light", 1, 0m, 12m, 24m, 45m, false);
-    public static FareRule Standard { get; } = new("Standard", 1, 36m, 0m, 24m, 45m, false);
-    public static FareRule Flex { get; } = new("Flex", 1, 96m, 0m, 0m, 0m, true);
+    public static FareRule Light { get; } = new("Light", 1, 0m, 12m, 24m, 45m, false, "10 kq əl yükü · Ödənişli oturacaq");
+    public static FareRule Standard { get; } = new("Standard", 1, 36m, 0m, 24m, 45m, false, "23 kq baqaj · Standart oturacaq");
+    public static FareRule Flex { get; } = new("Flex", 1, 96m, 0m, 0m, 0m, true, "Baqaj və oturacaq · Biletin qaytarılması");
 
     public PriceLine Calculate(decimal basePrice, decimal tax, Cabin offerCabin, LayoutSeat seat)
     {

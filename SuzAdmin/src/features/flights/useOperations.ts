@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useResource } from "../../api/core/useResource";
-import { request } from "../../api/core/client";
+
 import { today, flightsPath, type Flight } from "../../api/flights/flights";
 import { seatsPath, type Reservation } from "../../api/tickets/tickets";
 import { reportPath, type RevenueData } from "../../api/revenue/revenue";
 import { overviewPath, type Sales } from "../../api/overview/overview";
-import type { Activity, Entry, Member } from "../../api/team/team";
+import type { Entry, Member } from "../../api/team/team";
 import { auditPath } from "../../api/activity/activity";
 
 export function useOperations(
@@ -25,13 +25,22 @@ export function useOperations(
   const role = me?.value?.role;
   const allowed =
     role === "Admin"
-      ? ["overview", "flights", "revenue", "passengers", "team", "activity"]
+      ? [
+          "overview",
+          "flights",
+          "revenue",
+          "passengers",
+          "airports",
+          "fares",
+          "team",
+          "activity",
+        ]
       : role === "Analyst"
         ? ["revenue"]
         : role === "Support"
           ? ["overview", "flights", "passengers"]
           : role === "Operations"
-            ? ["overview", "flights"]
+            ? ["overview", "flights", "airports"]
             : [];
   const section =
     page === "member"
@@ -82,16 +91,6 @@ export function useOperations(
     token,
     expire,
   );
-  const record: Activity = async (_, __, member) => {
-    try {
-      await request("/members", { token, body: member });
-      reload();
-      return true;
-    } catch {
-      window.alert("Dəyişiklik saxlanmadı. Öz hesabınızı dəyişə bilməzsiniz.");
-      return false;
-    }
-  };
   return {
     error: [me, list, plan, manifest, report, chart, staff, logs].find(
       (r) => r?.error,
@@ -109,6 +108,5 @@ export function useOperations(
     date,
     setDate,
     reload,
-    record,
   };
 }

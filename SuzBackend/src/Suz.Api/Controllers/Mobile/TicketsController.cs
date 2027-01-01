@@ -25,7 +25,7 @@ public sealed class TicketsController(SuzDbContext db, TimeProvider clock) : Con
             t.Id, t.BookingId, @ref = t.Reference, t.Name, t.Seat, t.Fare, t.Total, t.Issued, t.Cancelled,
             from = t.Flight.Origin.Code, to = t.Flight.Destination.Code, t.Flight.Gate, t.Flight.Delayed, t.Flight.Direct,
             flight = t.Flight.Code, time = t.Flight.Departure.ToString("HH:mm"), date = t.Flight.Departure.ToString("yyyy-MM-dd"),
-            t.Flight.Departure, t.Flight.Boarding, refundable = t.Fare == "Flex" && t.Flight.Boarding > now && t.Cancelled == null
+            t.Flight.Departure, t.Flight.Boarding, refundable = t.Refundable && t.Flight.Boarding > now && t.Cancelled == null
         }));
     }
 
@@ -36,11 +36,11 @@ public sealed class TicketsController(SuzDbContext db, TimeProvider clock) : Con
         if (ticket == null) return NotFound();
         if (ticket.Cancelled != null) return NoContent();
         var now = clock.GetUtcNow();
-        if (ticket.Fare != "Flex" || ticket.Flight.Boarding <= now) return Conflict();
+        if (!ticket.Refundable || ticket.Flight.Boarding <= now) return Conflict();
         ticket.Cancelled = now;
         ticket.Occupied = false;
         db.Payments.Add(new Payment { BookingId = ticket.BookingId, RefundTicketId = id, Time = now, Amount = -ticket.Total });
-        db.Activity.Add(new AuditEntry { Actor = "Sərnişin", Action = "Flex geri ödənişi", Detail = $"{ticket.Reference} · {ticket.Total} AZN" });
+        db.Activity.Add(new AuditEntry { Actor = "Sərnişin", Action = "Geri ödəniş", Detail = $"{ticket.Reference} · {ticket.Total} AZN" });
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException e) when (e is DbUpdateConcurrencyException || e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 }) {
             return await Mine.AnyAsync(t => t.Id == id && t.Cancelled != null, ct) ? NoContent() : Conflict();

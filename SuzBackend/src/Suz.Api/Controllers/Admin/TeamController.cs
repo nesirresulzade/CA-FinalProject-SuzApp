@@ -19,6 +19,9 @@ public sealed class TeamController(SuzDbContext db, UserManager<SuzUser> users, 
         ["Analyst"]="Analitik", ["Support"]="Dəstək operatoru"
     };
 
+    private async Task<bool> HasOtherAdmin(Guid id) =>
+        (await users.GetUsersInRoleAsync("Admin")).Any(u => u.Id != id && u.IsActive && u.AccountKind == AccountKind.Staff);
+
     [HttpGet("members")]
     public async Task<IActionResult> Members(CancellationToken ct)
     {
@@ -26,8 +29,8 @@ public sealed class TeamController(SuzDbContext db, UserManager<SuzUser> users, 
                           join m in db.Set<IdentityUserRole<Guid>>() on u.Id equals m.UserId
                           join r in db.Set<IdentityRole<Guid>>() on m.RoleId equals r.Id
                           where u.AccountKind == AccountKind.Staff
-                          select new { u.Id, u.DisplayName, u.Email, u.LastLoginUtc, u.IsActive, r.Name }).ToListAsync(ct);
-        return Ok(rows.Select(x => new { x.Id, name = x.DisplayName, x.Email, active = x.IsActive,
+                          select new { u.Id, u.ConcurrencyStamp, u.DisplayName, u.Email, u.LastLoginUtc, u.IsActive, r.Name }).ToListAsync(ct);
+        return Ok(rows.Select(x => new { x.Id, version = x.ConcurrencyStamp, name = x.DisplayName, x.Email, active = x.IsActive,
             last = x.LastLoginUtc?.AddHours(4).ToString("dd.MM.yyyy HH:mm") ?? "—", role = Labels.GetValueOrDefault(x.Name!, x.Name) }));
     }
 
@@ -36,21 +39,35 @@ public sealed class TeamController(SuzDbContext db, UserManager<SuzUser> users, 
     {
         var role = Labels.FirstOrDefault(pair => pair.Value == input.Role).Key;
         if (role == null || input.Id?.ToString() == users.GetUserId(User)) return BadRequest();
-        await using var tx = await db.Database.BeginTransactionAsync();
+        if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 150 ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(input.Email ?? "") ||
+            input.Email!.Length > 256 || input.Password?.Length > 256) return BadRequest("Adı və e-poçtu yoxlayın.");
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (await users.FindByEmailAsync(input.Email.Trim()) is { } existing && existing.Id != input.Id)
+            return Conflict("Bu e-poçt artıq istifadə olunur.");
         SuzUser user;
         if (input.Id == null)
         {
-            if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Length > 150 ||
-                !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(input.Email ?? "") ||
-                input.Email!.Length > 256 || string.IsNullOrWhiteSpace(input.Password) || input.Password.Length > 256) return BadRequest();
-            user = new SuzUser { Id = Guid.NewGuid(), AccountKind = AccountKind.Staff, DisplayName = input.Name.Trim(), Email = input.Email };
+            if (string.IsNullOrWhiteSpace(input.Password)) return BadRequest("İlkin şifrəni daxil edin.");
+            user = new SuzUser { Id = Guid.NewGuid(), AccountKind = AccountKind.Staff, DisplayName = input.Name.Trim(), Email = input.Email.Trim() };
             if (!(await users.CreateAsync(user, input.Password)).Succeeded) return BadRequest();
         }
         else
         {
             var target = await users.FindByIdAsync(input.Id.Value.ToString());
             if (target?.AccountKind != AccountKind.Staff) return NotFound();
+            if (target.ConcurrencyStamp != input.Version) return Conflict("Hesab dəyişib. Səhifəni yeniləyin.");
+            if ((!input.Active || role != "Admin") && !await HasOtherAdmin(target.Id))
+                return Conflict("Ən azı bir aktiv administrator qalmalıdır.");
             user = target;
+            user.DisplayName = input.Name.Trim();
+            user.Email = input.Email.Trim();
+            if (!string.IsNullOrEmpty(input.Password))
+            {
+                if (!(await users.RemovePasswordAsync(user)).Succeeded ||
+                    !(await users.AddPasswordAsync(user, input.Password)).Succeeded)
+                    return BadRequest("Şifrə tələblərinə əməl edin.");
+            }
             if (!(await users.RemoveFromRolesAsync(user, await users.GetRolesAsync(user))).Succeeded) return Conflict();
         }
         if (!await roles.RoleExistsAsync(role) &&
@@ -64,6 +81,22 @@ public sealed class TeamController(SuzDbContext db, UserManager<SuzUser> users, 
         return NoContent();
     }
 
+    [HttpDelete("members/{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, string version, CancellationToken ct)
+    {
+        if (id.ToString() == users.GetUserId(User)) return BadRequest("Öz hesabınızı silə bilməzsiniz.");
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var user = await users.FindByIdAsync(id.ToString());
+        if (user?.AccountKind != AccountKind.Staff) return NotFound();
+        if (user.ConcurrencyStamp != version) return Conflict("Hesab dəyişib. Yenidən açın.");
+        if (!await HasOtherAdmin(id)) return Conflict("Ən azı bir aktiv administrator qalmalıdır.");
+        if (!(await users.DeleteAsync(user)).Succeeded) return Conflict();
+        db.Activity.Add(new AuditEntry { Actor = User.Identity!.Name!, Action = "Əməkdaş silindi", Detail = user.DisplayName });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return NoContent();
+    }
+
     [HttpGet("audit")]
     public async Task<IActionResult> Audit(CancellationToken ct)
     {
@@ -74,4 +107,4 @@ public sealed class TeamController(SuzDbContext db, UserManager<SuzUser> users, 
     }
 }
 
-public record MemberInput(Guid? Id, string Role, bool Active, string? Email, string? Name, string? Password);
+public record MemberInput(Guid? Id, string Role, bool Active, string? Email, string? Name, string? Password, string? Version = null);

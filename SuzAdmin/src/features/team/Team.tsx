@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Avatar, Heading, Status } from "../../shared/ui/UI";
 import { permissions, type Role, type Member } from "../../api/team/team";
 const roles = Object.keys(permissions) as Role[];
-export function Team({ team }: { team: Member[] }) {
+export function Team({ team, self }: { team: Member[]; self?: string }) {
   return (
     <>
       <Heading
@@ -43,9 +43,13 @@ export function Team({ team }: { team: Member[] }) {
                   </td>
                   <td>{m.last}</td>
                   <td>
-                    <a className="next" href={"#member/" + m.id}>
-                      İdarə et <ChevronRight size={16} />
-                    </a>
+                    {self === m.id ? (
+                      <small>Sizin hesabınız</small>
+                    ) : (
+                      <a className="next" href={"#member/" + m.id}>
+                        İdarə et <ChevronRight size={16} />
+                      </a>
+                    )}
                   </td>
                 </tr>
               ))}

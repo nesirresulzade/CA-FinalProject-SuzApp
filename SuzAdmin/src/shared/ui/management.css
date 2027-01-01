@@ -1,0 +1,147 @@
+.manage {
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+.manage fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 16px;
+}
+.manage label,
+.manage-bar label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374d6b;
+}
+.manage input:not([type="checkbox"]),
+.manage select,
+.manage-bar input,
+.manage-bar select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #ccd7e6;
+  border-radius: 10px;
+  background: white;
+  color: #102c4b;
+  font: inherit;
+  min-height: 44px;
+}
+.manage input:read-only:not([type="checkbox"]) {
+  background: #f0f4f9;
+}
+.manage input:focus,
+.manage select:focus,
+.manage-bar input:focus {
+  outline: 2px solid #2861de;
+  outline-offset: 1px;
+}
+.manage .check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  align-self: end;
+  min-height: 44px;
+}
+.manage input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #205be0;
+}
+.manage .wide,
+.manage fieldset > p {
+  grid-column: 1/-1;
+}
+.manage p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #526887;
+  margin: 0;
+}
+.manage .actions,
+.manage-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.manage .actions {
+  justify-content: flex-end;
+}
+.manage .actions .danger {
+  margin-right: auto;
+}
+.manage-bar {
+  justify-content: space-between;
+}
+.manage-bar > input {
+  width: min(100%, 360px);
+}
+.manage-bar label {
+  display: flex;
+  align-items: center;
+}
+.manage-bar input[type="date"] {
+  width: auto;
+}
+.manage p[role="alert"],
+.manage .danger,
+.manage .danger-zone p {
+  color: #a42036;
+}
+.manage .danger,
+.manage .danger-zone {
+  background: #fff3f4;
+  border-color: #f7ced5;
+}
+.manage .danger-zone {
+  padding: 18px;
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+}
+.manage-success {
+  border-radius: 12px;
+  color: #07583f;
+  background: #ddf9ee;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.manage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.manage-list article {
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.manage-list .line {
+  font-size: 14px;
+}
+.manage-list p {
+  color: #536988;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.manage-list .btn {
+  justify-self: start;
+}
+@media (max-width: 580px) {
+  .manage {
+    padding: 16px;
+  }
+  .manage .actions .btn {
+    width: 100%;
+  }
+}

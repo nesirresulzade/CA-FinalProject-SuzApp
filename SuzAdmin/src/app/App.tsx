@@ -1,6 +1,9 @@
 import { Login } from "../features/auth/Login";
 import { useOperations } from "../features/flights/useOperations";
-import { CreateForm } from "../features/team/CreateForm";
+import { Airports } from "../features/catalog/Airports";
+import { Fares } from "../features/catalog/Fares";
+import { FlightEditor, Archive } from "../features/flights/FlightEditor";
+import { MapPin, Tags } from "lucide-react";
 import { useAdminSession } from "../features/auth/useAdminSession";
 import { Brand } from "../shared/ui/Brand";
 import { Passengers } from "../features/passengers/Passengers";
@@ -30,6 +33,8 @@ import { ActivityPage } from "../features/activity/ActivityPage";
 const menu = [
   ["overview", "İcmal", LayoutDashboard],
   ["flights", "Uçuşlar", Plane],
+  ["airports", "Hava limanları", MapPin],
+  ["fares", "Tariflər", Tags],
   ["revenue", "Gəlir və tələbat", ChartColumn],
   ["passengers", "Sərnişinlər", Contact],
   ["team", "Əməkdaşlar", Users],
@@ -57,6 +62,19 @@ export function App() {
       toggle.current?.focus();
     };
   }, [open]);
+  const [notice, setNotice] = useState(""),
+    [archive, setArchive] = useState(false);
+  function done(message: string, date?: string) {
+    if (date) op.setDate(date);
+    op.reload();
+    setNotice(message);
+    setArchive(false);
+  }
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const op = useOperations(token, expire, page, id);
   const user = { name: op.me?.displayName || email, role: op.me?.role || "" };
   const active = menu.find(([key]) => key === op.active) ?? menu[0];
@@ -90,6 +108,10 @@ export function App() {
     const loading = <p>Yüklənir…</p>;
     const { flights, seats, team } = op;
     switch (op.active) {
+      case "airports":
+        return <Airports token={token} expire={expire} />;
+      case "fares":
+        return <Fares token={token} expire={expire} />;
       case "passengers":
         return <Passengers token={token} expire={expire} />;
       case "flights": {
@@ -106,7 +128,20 @@ export function App() {
           return (
             <>
               {user.role !== "Support" && flight.status !== "Uçub" && (
-                <FlightStatus flight={flight} token={token} done={op.reload} />
+                <>
+                  <FlightEditor
+                    flight={flight}
+                    date={op.date}
+                    expire={expire}
+                    token={token}
+                    done={done}
+                  />
+                  <FlightStatus
+                    flight={flight}
+                    token={token}
+                    done={op.reload}
+                  />
+                </>
               )}
               <FlightPage
                 flight={flight}
@@ -119,18 +154,41 @@ export function App() {
         }
         return (
           <>
-            <label>
-              Uçuş tarixi · Bakı vaxtı{" "}
-              <input
-                type="date"
-                value={op.date}
-                onChange={(e) => e.target.value && op.setDate(e.target.value)}
+            <div className="manage-bar">
+              <label>
+                Uçuş tarixi · Bakı vaxtı{" "}
+                <input
+                  type="date"
+                  value={op.date}
+                  onChange={(e) => e.target.value && op.setDate(e.target.value)}
+                />
+              </label>
+              {user.role !== "Support" && (
+                <button className="btn" onClick={() => setArchive(!archive)}>
+                  {archive ? "Aktiv reyslər" : "Arxiv"}
+                </button>
+              )}
+            </div>
+            {archive && user.role !== "Support" ? (
+              <Archive
+                token={token}
+                expire={expire}
+                date={op.date}
+                done={done}
               />
-            </label>
-            {user.role !== "Support" && (
-              <CreateForm token={token} flight done={op.reload} />
+            ) : (
+              <>
+                {user.role !== "Support" && (
+                  <FlightEditor
+                    token={token}
+                    date={op.date}
+                    expire={expire}
+                    done={done}
+                  />
+                )}
+                <Flights flights={flights} capacity={seats.length} />
+              </>
             )}
-            <Flights flights={flights} capacity={seats.length} />
           </>
         );
       }
@@ -139,12 +197,17 @@ export function App() {
       case "team": {
         if (!team) return loading;
         const member = team.find((m) => m.id === id);
-        return member ? (
-          <MemberPage member={member} record={op.record} />
+        return member && member.id !== op.me?.id ? (
+          <MemberPage
+            key={member.id}
+            member={member}
+            token={token}
+            done={done}
+          />
         ) : (
           <>
-            <CreateForm token={token} flight={false} done={op.reload} />
-            <Team team={team} />
+            <MemberPage key="create" token={token} done={done} />
+            <Team self={op.me?.id} team={team} />
           </>
         );
       }
@@ -247,6 +310,11 @@ export function App() {
           </div>
         </header>
         <div className="content" key={hash}>
+          {notice && (
+            <div role="status" className="manage-success">
+              {notice}
+            </div>
+          )}
           {screen()}
         </div>
       </main>
