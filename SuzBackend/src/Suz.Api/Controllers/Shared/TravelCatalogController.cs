@@ -17,6 +17,12 @@ public sealed class TravelCatalogController(SuzDbContext db) : ControllerBase
         Suz144Layout.Seats.Select(s => new SeatInfo(s.Code, s.RowNo, s.Letter,
             s.Cabin.ToString(), s.Position.ToString(), s.ExtraLegroom)).ToArray());
 
+    [HttpGet("airports/active")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ActiveAirports(CancellationToken ct) =>
+        Ok(await db.Airports.AsNoTracking().Where(a => a.Active).OrderBy(a => a.Id)
+            .Select(a => new { a.Code, a.City, a.Name }).ToListAsync(ct));
+
     [HttpGet("fares")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<FareCatalog> Fares(CancellationToken ct) =>

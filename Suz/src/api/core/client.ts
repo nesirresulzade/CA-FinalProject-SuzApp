@@ -11,6 +11,7 @@ export class RequestError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -32,7 +33,11 @@ export async function request<T>(
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (!response.ok)
+    if (!response.ok) {
+      const code =
+        response.status === 409
+          ? (await response.json().catch(() => null))?.code
+          : undefined;
       throw new RequestError(
         response.status,
         response.status === 401
@@ -44,7 +49,9 @@ export async function request<T>(
               : response.status === 400
                 ? "Ad, e-poçt və şifrəni yoxla."
                 : "Xidmət hazırda əlçatan deyil.",
+        code,
       );
+    }
     return response.status === 204 ? (undefined as T) : await response.json();
   } finally {
     clearTimeout(timer);

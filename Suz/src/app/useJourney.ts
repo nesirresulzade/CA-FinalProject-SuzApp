@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
-import { dateISO, seatById, Ticket } from "../shared/model";
+import { loadCatalog } from "../api/airports/catalog";
+import { dateISO, seatById, Ticket, cities } from "../shared/model";
 import { activeTrip } from "../api/trips/tickets";
 import {
   useFlightSearch,
@@ -75,13 +76,50 @@ export function useJourney(
   const { assigned, setAssigned, setSeat, setHasSeat, firstSeat } = selection;
   const trips = useTrips(token, page);
   const { setCurrent } = trips;
+  const [, refreshCatalog] = useState(0);
+  useEffect(() => {
+    if (page !== "home" && page !== "route") return;
+    let live = true;
+    setFlight(undefined);
+    setOutbound(undefined);
+    setFare("Light");
+    const refresh = () =>
+      loadCatalog(() => live)
+        .then(() => {
+          if (!live) return;
+          const codes = Object.keys(cities);
+          const next = cities[origin]
+            ? origin
+            : (codes.find((c) => c !== dest) ?? codes[0]);
+          if (next !== origin) setOrigin(next);
+          if (!cities[dest] || dest === next)
+            setDest(codes.find((c) => c !== next) ?? "");
+          refreshCatalog((v) => v + 1);
+        })
+        .catch(() => {
+          if (live) setMessage("Kataloq yenilənmədi. Bağlantını yoxlayın.");
+        });
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [page, origin, dest]);
   const payment = useCheckout(
     search,
     assigned,
     trips.save,
     () => root("pass"),
     setMessage,
-    () => {
+    (changed) => {
+      if (changed) {
+        root("home");
+        setMessage(
+          "Reys və ya tarif dəyişib. Yenilənmiş təklifi seçmək üçün axtarışı təkrarlayın.",
+        );
+        return;
+      }
       setAssigned([]);
       setHasSeat(false);
       setPage("map");
@@ -189,6 +227,9 @@ export function useJourney(
   }
   const startSearch = () => {
     if (
+      !cities[origin] ||
+      !cities[dest] ||
+      origin === dest ||
       !validDate(date) ||
       date < dateISO(0) ||
       (round && (!validDate(returnDate) || returnDate < date))

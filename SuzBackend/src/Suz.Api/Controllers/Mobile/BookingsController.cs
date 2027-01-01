@@ -36,7 +36,7 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
         var ids = input.Legs.Select(l => l.FlightId).ToArray();
         var flights = await db.Flights.Where(f => ids.Contains(f.Id) && !f.Archived && f.Origin.Active && f.Destination.Active)
             .ToDictionaryAsync(f => f.Id, ct);
-        if (flights.Count != ids.Length || flights.Values.Any(f => f.Boarding <= now)) return Conflict();
+        if (flights.Count != ids.Length || flights.Values.Any(f => f.Boarding <= now)) return Conflict(new { code = "OFFER_CHANGED" });
         var first = flights[ids[0]];
         if (ids.Length == 2 && (flights[ids[1]].OriginId != first.DestinationId || flights[ids[1]].DestinationId != first.OriginId
             || flights[ids[1]].Departure <= first.Arrival)) return BadRequest();
@@ -48,7 +48,7 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
         };
         foreach (var leg in input.Legs)
         {
-            if (!fares.TryGetValue(leg.Fare, out var rule)) return Conflict();
+            if (!fares.TryGetValue(leg.Fare, out var rule)) return Conflict(new { code = "OFFER_CHANGED" });
             if (leg.FareVersion != null && leg.FareVersion != rule.Version ||
                 leg.FlightVersion != null && leg.FlightVersion != Convert.ToBase64String(flights[leg.FlightId].Version))
                 return Conflict(new { code = "OFFER_CHANGED" });
@@ -65,7 +65,7 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
                 });
             }
         }
-        if (booking.Total != input.Total) return Conflict();
+        if (booking.Total != input.Total) return Conflict(new { code = "OFFER_CHANGED" });
         // Retire expired orders before inserting into the filtered unique seat index.
         await db.Bookings.Where(b => b.State == BookingState.Held && b.Expires <= now)
             .ExecuteUpdateAsync(s => s.SetProperty(b => b.State, BookingState.Released), ct);

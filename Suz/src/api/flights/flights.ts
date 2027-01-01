@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "../core/client";
 export type Flight = {
   id: number;
+  version: string;
   code: string;
   from: string;
   to: string;
