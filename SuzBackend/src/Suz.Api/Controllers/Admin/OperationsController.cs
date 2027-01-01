@@ -16,14 +16,14 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
     private static readonly TimeSpan Baku = TimeSpan.FromHours(4);
 
     [HttpGet("flights"), Authorize(Roles = "Admin,Operations,Support")]
-    public async Task<IActionResult> Flights(DateOnly? date, CancellationToken ct)
+    public async Task<IActionResult> Flights(DateOnly? date, long? flightId, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var day = date ?? DateOnly.FromDateTime(now.ToOffset(Baku).Date);
         if (day.Year is < 2000 or > 2100) return BadRequest();
         var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Baku);
         var flights = await db.Flights.AsNoTracking().Include(f => f.Origin).Include(f => f.Destination)
-            .Where(f => f.Departure >= start && f.Departure < start.AddDays(1))
+            .Where(f => flightId.HasValue ? f.Id == flightId : f.Departure >= start && f.Departure < start.AddDays(1))
             .OrderBy(f => f.Departure).ToListAsync(ct);
         var ids = flights.Select(f => f.Id).ToArray();
         var counts = await db.OccupiedAt(now).Where(t => ids.Contains(t.FlightId))
@@ -72,6 +72,24 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
         return Ok(new { rows, sold, total, avg = sold == 0 ? 0 : Math.Round(total / sold, 2) });
     }
 
+    [HttpPost("flights/{id:long}/status"), Authorize(Roles = "Admin,Operations")]
+    public async Task<IActionResult> UpdateStatus(long id, FlightStatus changes, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(changes.Gate) || changes.Gate.Length > 16) return BadRequest();
+        var flight = await db.Flights.SingleOrDefaultAsync(f => f.Id == id, ct);
+        if (flight == null) return NotFound();
+        if (flight.Departure <= clock.GetUtcNow()) return Conflict();
+        var previous = flight.Gate;
+        flight.Gate = changes.Gate.Trim().ToUpperInvariant();
+        flight.Delayed = changes.Delayed;
+        db.Activity.Add(new AuditEntry {
+            Actor = User.Identity!.Name!, Action = "Reys yeniləndi",
+            Detail = $"{flight.Code} · {previous} → {flight.Gate} · {(flight.Delayed ? "Gecikir" : "Plan üzrə")}"
+        });
+        await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
     [HttpPost("flights"), Authorize(Roles = "Admin,Operations")]
     public async Task<IActionResult> Create(NewFlight input, CancellationToken ct)
     {
@@ -100,3 +118,5 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
 
 public record NewFlight(string Code, string From, string To, string Airline, string Aircraft, string Gate, string Terminal,
     DateTimeOffset Departure, DateTimeOffset Arrival, bool Direct, decimal Economy, decimal Business);
+
+public record FlightStatus(string Gate, bool Delayed);

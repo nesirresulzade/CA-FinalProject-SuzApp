@@ -23,7 +23,7 @@ public sealed class TicketsController(SuzDbContext db, TimeProvider clock) : Con
         var now = clock.GetUtcNow();
         return Ok(rows.Select(t => new {
             t.Id, t.BookingId, @ref = t.Reference, t.Name, t.Seat, t.Fare, t.Total, t.Issued, t.Cancelled,
-            from = t.Flight.Origin.Code, to = t.Flight.Destination.Code, t.Flight.Gate, t.Flight.Direct,
+            from = t.Flight.Origin.Code, to = t.Flight.Destination.Code, t.Flight.Gate, t.Flight.Delayed, t.Flight.Direct,
             flight = t.Flight.Code, time = t.Flight.Departure.ToString("HH:mm"), date = t.Flight.Departure.ToString("yyyy-MM-dd"),
             t.Flight.Departure, t.Flight.Boarding, refundable = t.Fare == "Flex" && t.Flight.Boarding > now && t.Cancelled == null
         }));

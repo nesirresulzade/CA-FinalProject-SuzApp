@@ -42,7 +42,11 @@ export function useOperations(
   const active = allowed.includes(section) ? section : allowed[0];
   const isFlight = active === "flights" || active === "overview";
   const list = useResource<Flight[]>(
-    isFlight ? flightsPath(active === "overview" ? today() : date) : "",
+    isFlight
+      ? active === "flights" && id
+        ? "/flights?flightId=" + encodeURIComponent(id)
+        : flightsPath(active === "overview" ? today() : date)
+      : "",
     token,
     expire,
     v,

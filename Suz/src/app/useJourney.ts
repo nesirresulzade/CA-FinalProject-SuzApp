@@ -152,6 +152,7 @@ export function useJourney(
     if (page === "results" && leg === 1) {
       setLeg(0);
       setFlight(outbound);
+      setFare(search.outFare);
     }
     setPage(history.at(-1) ?? "home");
     setHistory((h) => h.slice(0, -1));

@@ -133,11 +133,11 @@ export function Notifications({
           <Card style={{ minHeight: 100, gap: 16, marginTop: 18 }}>
             <Glyph name="bell" />
             <T bold size={19}>
-              Minik talonunuz hazırdır
+              {upcoming.delayed ? "Uçuş gecikir" : "Minik talonunuz hazırdır"}
             </T>
             <T>
-              {dayMonth(upcoming.date)} · {cities[upcoming.from]} →{" "}
-              {cities[upcoming.to]}
+              {dayMonth(upcoming.date)} · Qapı {upcoming.gate} ·{" "}
+              {cities[upcoming.from]} → {cities[upcoming.to]}
             </T>
           </Card>
         </Pressable>

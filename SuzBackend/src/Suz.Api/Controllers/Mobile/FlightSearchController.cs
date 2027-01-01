@@ -33,7 +33,7 @@ public sealed class FlightSearchController(SuzDbContext db, TimeProvider clock) 
             .Where(f => occupied.Count(t => t.FlightId == f.Id && codes.Contains(t.Seat)) <= codes.Length - adults)
             .OrderBy(f => f.Departure).ToListAsync(ct);
         return Ok(flights.Select(f => new {
-            f.Id, f.Code, f.Airline, f.Direct, f.Gate, f.Aircraft, f.Terminal, f.Tax, from = origin.Code, to = f.Destination.Code,
+            f.Id, f.Code, f.Airline, f.Delayed, f.Direct, f.Gate, f.Aircraft, f.Terminal, f.Tax, from = origin.Code, to = f.Destination.Code,
             f.Departure, f.Arrival, date = f.Departure.ToString("yyyy-MM-dd"),
             start = f.Departure.ToString("HH:mm"), end = f.Arrival.ToString("HH:mm"),
             duration = (int)(f.Arrival - f.Departure).TotalMinutes, price = f.BasePrice(klass)

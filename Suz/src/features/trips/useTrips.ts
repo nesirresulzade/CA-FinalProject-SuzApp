@@ -8,22 +8,30 @@ export function useTrips(token: string, page: string) {
   const [tripError, error] = useState(""),
     [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!["home", "trips", "profile", "notifications"].includes(page)) return;
+    if (!["home", "trips", "profile", "notifications", "pass"].includes(page))
+      return;
     let live = true;
-    getTickets(token)
-      .then((rows) => {
-        if (live) {
-          setTickets(rows);
-          error("");
-        }
-      })
-      .catch(() => {
-        if (live) error("Biletlər yüklənmədi.");
-      })
-      .finally(() => {
-        if (live) setReady(true);
-      });
+    const load = () =>
+      getTickets(token)
+        .then((rows) => {
+          if (live) {
+            setTickets(rows);
+            setCurrent((old) =>
+              old ? (rows.find((r) => r.id === old.id) ?? old) : old,
+            );
+            error("");
+          }
+        })
+        .catch(() => {
+          if (live) error("Biletlər yüklənmədi.");
+        })
+        .finally(() => {
+          if (live) setReady(true);
+        });
+    void load();
+    const interval = setInterval(load, 20000);
     return () => {
+      clearInterval(interval);
       live = false;
     };
   }, [token, page]);

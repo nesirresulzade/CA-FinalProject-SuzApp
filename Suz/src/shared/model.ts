@@ -58,6 +58,7 @@ export interface Ticket {
   fare: Fare;
   departure: string;
   boarding: string;
+  delayed: boolean;
   cancelled: string | null;
   refundable: boolean;
   ref: string;

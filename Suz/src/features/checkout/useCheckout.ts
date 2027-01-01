@@ -126,11 +126,25 @@ export function useCheckout(
   }
   async function abandon() {
     if (!order) return true;
-    return run(async () => {
-      await release(token, order.id);
+    let paid = false;
+    const ok = await run(async () => {
+      try {
+        await release(token, order.id);
+      } catch (e) {
+        if (e instanceof RequestError && e.status === 409) {
+          await save(order.id);
+          setOrder(undefined);
+          pending.current = null;
+          onBooked();
+          paid = true;
+          return;
+        }
+        throw e;
+      }
       setOrder(undefined);
       pending.current = null;
     });
+    return ok && !paid;
   }
   async function book() {
     if (!order) return;
