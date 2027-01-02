@@ -18,7 +18,7 @@ export function Flights({
   const filtered = flights.filter(
     (f) =>
       (!status || status === f.status) &&
-      clean([route(f), trip(f), f.code, f.gate].join(" ")).includes(
+      clean([route(f), trip(f), f.code, f.id, f.gate].join(" ")).includes(
         clean(query),
       ),
   );
@@ -57,8 +57,8 @@ export function Flights({
         <Search size={18} />
         <input
           type="search"
-          aria-label="Reys, şəhər və ya qapı axtar"
-          placeholder="Reys, şəhər və ya qapı axtar"
+          aria-label="Reys, ID, şəhər və ya qapı axtar"
+          placeholder="Reys, ID, şəhər və ya qapı axtar"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

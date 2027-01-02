@@ -60,7 +60,12 @@ export function FlightTable({
                   <b>{route(f)}</b>
                   <small>{trip(f)}</small>
                 </td>
-                <td>{f.time}</td>
+                <td>
+                  {f.time}
+                  <small>
+                    {f.departure.slice(0, 10)} · ID {f.id}
+                  </small>
+                </td>
                 <td>
                   <span className="gate">{f.gate}</span>
                 </td>
@@ -73,6 +78,9 @@ export function FlightTable({
                     />
                     {percent((f.sold / capacity) * 100)}
                   </div>
+                  <small>
+                    {f.sold}/{capacity} yer tutulub
+                  </small>
                 </td>
                 <td>
                   <Status value={f.status} />

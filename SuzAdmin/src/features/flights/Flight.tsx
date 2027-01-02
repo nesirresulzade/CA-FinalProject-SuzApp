@@ -2,7 +2,7 @@ import { type Booking, type CabinSnapshot } from "../../api/tickets/tickets";
 
 import { Plane, ArrowRight, Armchair } from "lucide-react";
 import { Heading, Status } from "../../shared/ui/UI";
-import { money, route, type Flight } from "../../api/flights/flights";
+import { money, percent, route, type Flight } from "../../api/flights/flights";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -28,12 +28,12 @@ export function FlightPage({
   const capacity = seats.length;
   const occupied = seats.filter((s) => s.status !== "available");
   const held = occupied.filter((s) => s.status === "held").length;
-  const pct = Math.round((occupied.length * 100) / capacity);
+  const pct = (occupied.length * 100) / capacity;
   return (
     <>
       <Heading
         title={f.code + " / " + f.origin + " → " + f.destination}
-        subtitle={f.departure.slice(0, 10) + " · Uçuş detalları"}
+        subtitle={f.departure.slice(0, 10) + " · Reys ID " + f.id}
         back="#flights"
       />
       <div className="card facts">
@@ -45,7 +45,9 @@ export function FlightPage({
       </div>
       <section className="card cabin">
         <header>
-          <h2>Kabin xəritəsi</h2>
+          <h2>
+            Kabin xəritəsi · {occupied.length}/{capacity} yer tutulub
+          </h2>
           <div className="legend">
             <span>Boş</span>
             <span>Satılıb</span>
@@ -92,9 +94,9 @@ export function FlightPage({
             {new Date(cabin.asOf).toLocaleTimeString("az-AZ", {
               timeZone: "Asia/Baku",
             })}{" "}
-            · Bakı vaxtı
+            · Bakı vaxtı · Hər 15 saniyədə yenilənir
           </small>
-          <strong>{pct}%</strong>
+          <strong>{percent(pct)}</strong>
           <div className="track">
             <div style={{ width: pct + "%" }} />
           </div>
