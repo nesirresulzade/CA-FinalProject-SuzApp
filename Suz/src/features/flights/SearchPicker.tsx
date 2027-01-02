@@ -251,7 +251,6 @@ export function SearchPicker({
                 paddingTop: 8,
               }}
             >
-              {" "}
               <Btn
                 onPress={() => {
                   if (picker === "return") setReturnDate(dateDraft);
