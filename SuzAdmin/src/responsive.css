@@ -131,14 +131,15 @@
   }
   .login aside {
     min-height: 185px;
-    background-position: center 50%;
     padding: 20px 24px;
+  }
+  .login aside::before {
+    background-position: center;
   }
   .login main {
     padding: 32px 22px;
     align-content: start;
   }
-  .login main .brand,
   .login .scene {
     display: none;
   }

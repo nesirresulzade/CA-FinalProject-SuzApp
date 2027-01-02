@@ -3,6 +3,50 @@ import { Plane, PlaneTakeoff, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { login } from "../../api/login/login";
 import { ApiError } from "../../api/core/client";
+function FlightScene() {
+  return (
+    <aside>
+      <div className="flight-clouds" aria-hidden="true" />
+      <Brand />
+      <div className="scene">
+        <div className="airports">
+          <div>
+            <strong>GYD</strong>Bakı
+          </div>
+          <svg className="flight-arc" viewBox="0 0 240 76" aria-hidden="true">
+            <path
+              id="login-route"
+              d="M10 56 Q120 -10 230 56"
+              fill="none"
+              stroke="currentColor"
+              strokeDasharray="3 4"
+            />
+            <circle cx="10" cy="56" r="3" fill="currentColor" />
+            <circle cx="230" cy="56" r="3" fill="currentColor" />
+            <g className="flight-marker">
+              <Plane
+                x="-14"
+                y="-14"
+                size={28}
+                transform="rotate(45)"
+                fill="currentColor"
+                strokeWidth={1.5}
+              />
+            </g>
+          </svg>
+          <div>
+            <strong>IST</strong>İstanbul
+          </div>
+        </div>
+        <div className="login-caption">
+          <PlaneTakeoff size={18} />
+          J2 075 <span /> Airbus A320
+        </div>
+      </div>
+    </aside>
+  );
+}
+
 export function Login({
   enter,
 }: {
@@ -38,29 +82,9 @@ export function Login({
   }
   return (
     <div className="login">
-      <aside>
-        <Brand />
-        <div className="scene">
-          <div className="airports">
-            <div>
-              <strong>GYD</strong>Bakı
-            </div>
-            <div className="path">
-              <Plane size={28} />
-            </div>
-            <div>
-              <strong>IST</strong>İstanbul
-            </div>
-          </div>
-          <div className="login-caption">
-            <PlaneTakeoff size={18} />
-            J2 075 <span /> Airbus A320
-          </div>
-        </div>
-      </aside>
+      <FlightScene />
       <main>
         <form onSubmit={submit}>
-          <Brand />
           <h1>Admin girişi</h1>
           <p>İdarəetmə panelinə daxil olun.</p>
           <label>
