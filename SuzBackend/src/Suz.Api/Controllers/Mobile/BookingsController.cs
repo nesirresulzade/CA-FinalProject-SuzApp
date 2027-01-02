@@ -58,6 +58,7 @@ public sealed class BookingsController(SuzDbContext db, TimeProvider clock, IDat
                 var price = Purchase.Quote(flights[leg.FlightId], leg.Seats[i], input.Cabin, rule);
                 if (price == null) return BadRequest();
                 booking.Tickets.Add(new Ticket {
+                    Reference = TicketReference.Create(),
                     FlightId = leg.FlightId, Sequence = booking.Tickets.Count, Seat = leg.Seats[i],
                     Name = $"{person.Name.Trim()} {person.Surname.Trim()}",
                     PassengerProtected = protector.Protect(JsonSerializer.Serialize(person)),

@@ -35,6 +35,8 @@ internal static class OperationsModel
 
         var t = model.Entity<Ticket>();
         t.ToTable("Tickets", "sale");
+        t.Property(x => x.Reference).HasMaxLength(TicketReference.Length).IsUnicode(false).IsRequired();
+        t.HasIndex(x => x.Reference).IsUnique();
         t.Property(x => x.Seat).HasMaxLength(4);
         t.Property(x => x.Occupied).IsConcurrencyToken();
         t.HasIndex(x => new { x.FlightId, x.Seat }).IsUnique().HasFilter("[Occupied] = 1");

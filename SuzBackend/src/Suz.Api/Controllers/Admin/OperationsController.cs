@@ -44,7 +44,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
         var now = clock.GetUtcNow();
         var occupied = await db.OccupiedAt(now).AsNoTracking()
             .Where(t => t.FlightId == id)
-            .Select(t => new { t.Seat, t.Issued, t.Id, t.Name, t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax })
+            .Select(t => new { t.Seat, t.Issued, t.Reference, t.Name, t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax })
             .ToDictionaryAsync(t => t.Seat, ct);
 
         var seats = Suz144Layout.Seats.Select(place =>
@@ -54,7 +54,7 @@ public sealed class OperationsController(SuzDbContext db, TimeProvider clock) : 
             if (t.Issued == null)
                 return new CabinSeat(place.Code, "held", null);
             return new CabinSeat(place.Code, "sold", new SoldTicket(
-                t.Name, Ticket.FormatReference(t.Id), t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax));
+                t.Name, t.Reference, t.Fare, t.BasePrice, t.Supplement, t.SeatFee, t.Tax));
         }).ToArray();
         return new CabinSnapshot(id, now, seats);
     }
