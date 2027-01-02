@@ -1,12 +1,5 @@
-import { Platform } from "react-native";
+import { base } from "./baseUrl";
 
-const base =
-  (
-    process.env.EXPO_PUBLIC_API_URL ||
-    (Platform.OS === "android"
-      ? "http://10.0.2.2:5001"
-      : "http://localhost:5001")
-  ).replace(/\/$/, "") + "/api/v1";
 export class RequestError extends Error {
   constructor(
     public status: number,
@@ -33,6 +26,12 @@ export async function request<T>(
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (__DEV__ && response.status === 502) {
+      throw new RequestError(
+        502,
+        "Expo serverinə qoşulduq, amma API cavab vermir. Kompüterdə Suz.Api-ni yoxla.",
+      );
+    }
     if (!response.ok) {
       const code =
         response.status === 409
@@ -53,6 +52,22 @@ export async function request<T>(
       );
     }
     return response.status === 204 ? (undefined as T) : await response.json();
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
+    if (controller.signal.aborted) {
+      throw new RequestError(
+        0,
+        path === "/mobile/auth/register"
+          ? "Qeydiyyat cavabı gecikdi. Hesabın yaranıb-yaranmadığını giriş edərək yoxla."
+          : "Server vaxtında cavab vermədi. Yenidən cəhd et.",
+      );
+    }
+    throw new RequestError(
+      0,
+      __DEV__
+        ? "Serverə qoşulmaq alınmadı. Wi-Fi, Expo və API bağlantısını yoxla."
+        : "Serverə qoşulmaq alınmadı. İnternet bağlantını yoxla.",
+    );
   } finally {
     clearTimeout(timer);
   }
