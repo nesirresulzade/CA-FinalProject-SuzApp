@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { day } from "../../api/flights/flights";
+import { reportDate } from "../../api/flights/flights";
 import {
   CalendarDays,
   ArrowLeft,
@@ -34,7 +34,7 @@ export function Heading({
         (!back && (
           <div className="report-date">
             <CalendarDays size={17} />
-            {day}
+            {reportDate()}
           </div>
         ))}
     </section>
