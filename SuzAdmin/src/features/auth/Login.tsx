@@ -1,3 +1,4 @@
+import { FlightDivider } from "./FlightDivider";
 import { Brand } from "../../shared/ui/Brand";
 import { Plane, PlaneTakeoff, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -7,6 +8,7 @@ function FlightScene() {
   return (
     <aside>
       <div className="flight-clouds" aria-hidden="true" />
+      <FlightDivider />
       <Brand />
       <div className="scene">
         <div className="airports">

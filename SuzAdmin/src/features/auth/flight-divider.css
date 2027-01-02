@@ -1,0 +1,69 @@
+.login aside {
+  --divider-size: clamp(86px, 9vw, 156px);
+  margin-right: calc(var(--divider-size) * -0.28);
+  padding-right: calc(var(--divider-size) * 0.86);
+}
+.flight-divider {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: var(--divider-size);
+  pointer-events: none;
+  overflow: visible;
+  transform-origin: right bottom;
+  animation: divider-drift 7s ease-in-out infinite alternate;
+  filter: drop-shadow(0 1px 4px #081b382b);
+}
+.divider-aircraft {
+  offset-path: url(#divider-route);
+  offset-anchor: 0 0;
+  offset-distance: 55%;
+  animation: divider-flight 14s linear -7s infinite;
+  filter: drop-shadow(0 1px 3px #0b264aa6);
+}
+@keyframes divider-drift {
+  from {
+    transform: scaleX(0.94);
+  }
+  to {
+    transform: scaleX(1.06);
+  }
+}
+@keyframes divider-lift {
+  from {
+    transform: scaleY(0.94);
+  }
+  to {
+    transform: scaleY(1.06);
+  }
+}
+@keyframes divider-flight {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  5%,
+  95% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@media (max-width: 760px) {
+  .login aside {
+    min-height: 220px;
+    margin-right: 0;
+    padding-right: 24px;
+  }
+  .flight-divider {
+    inset: auto 0 0;
+    width: 100%;
+    height: 78px;
+    animation-name: divider-lift;
+  }
+  .divider-aircraft {
+    animation-duration: 9s;
+  }
+}
