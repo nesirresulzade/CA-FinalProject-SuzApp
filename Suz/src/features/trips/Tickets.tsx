@@ -7,7 +7,10 @@ import { Header, Notice, RouteCard } from "../../shared/ui/FlightUI";
 import type { Journey } from "../../app/useJourney";
 import { dateLabel, stopLabel } from "../../shared/model";
 
-import { PassQR, printPass } from "./pass";
+import { RequestError } from "../../api/core/client";
+import { downloadPass } from "../../api/trips/downloadPass";
+import { savePdf } from "./savePdf";
+import { PassQR } from "./pass";
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ gap: 5, flexShrink: 1 }}>
@@ -99,17 +102,29 @@ export function BoardingPass({ current }: Pick<Journey, "current">) {
     </>
   );
 }
-export function Download({ current }: Pick<Journey, "current">) {
+export function Download({
+  current,
+  token,
+}: Pick<Journey, "current" | "token">) {
+  const [notice, setNotice] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState("");
   async function save() {
     if (pending) return;
     setPending(true);
+    setNotice("");
     setError("");
     try {
-      await printPass(current);
-    } catch {
-      setError("PDF açıla bilmədi. Yenidən cəhd edin.");
+      const bytes = await downloadPass(token, current.id);
+      setNotice(
+        await savePdf(bytes, "Suz-" + current.id.replace(/-/g, "") + ".pdf"),
+      );
+    } catch (error) {
+      setError(
+        error instanceof RequestError
+          ? error.message
+          : "PDF saxlanılmadı. Qovluq icazəsini yoxla.",
+      );
     } finally {
       setPending(false);
     }
@@ -117,8 +132,13 @@ export function Download({ current }: Pick<Journey, "current">) {
   return (
     <>
       <Btn secondary disabled={pending} onPress={save}>
-        {pending ? "Hazırlanır…" : "PDF yüklə"}
+        {pending ? "Yüklənir…" : "PDF yüklə"}
       </Btn>
+      {!!notice && (
+        <T center size={14} color={C.muted}>
+          {notice}
+        </T>
+      )}
       <Notice message={error} />
     </>
   );
@@ -152,6 +172,7 @@ export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
   );
 }
 export function Trips({
+  token,
   cancel,
   tripError,
   tickets,
@@ -161,6 +182,7 @@ export function Trips({
   root,
 }: Pick<
   Journey,
+  | "token"
   | "cancel"
   | "tripError"
   | "tickets"
@@ -220,7 +242,7 @@ export function Trips({
               </View>
             )}
           </Pressable>
-          {active && <Download current={t} />}
+          {active && <Download token={token} current={t} />}
           {active &&
             t.refundable &&
             (confirm === t.id ? (

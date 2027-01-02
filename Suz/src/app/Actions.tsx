@@ -7,6 +7,7 @@ import type { Journey } from "./useJourney";
 import { Download } from "../features/trips/Tickets";
 
 export function Actions({
+  token,
   page,
   busy,
 
@@ -28,6 +29,7 @@ export function Actions({
   total,
 }: Pick<
   Journey,
+  | "token"
   | "page"
   | "busy"
   | "logout"
@@ -90,7 +92,7 @@ export function Actions({
     case "pass":
       action = (
         <>
-          {!current.cancelled && <Download current={current} />}
+          {!current.cancelled && <Download token={token} current={current} />}
           <Btn secondary onPress={() => root("home")}>
             Ana səhifəyə qayıt
           </Btn>
