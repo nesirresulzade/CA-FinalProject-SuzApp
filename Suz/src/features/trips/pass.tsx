@@ -1,10 +1,7 @@
 import React from "react";
 import Svg, { Path, Rect } from "react-native-svg";
 import QRCode from "qrcode";
-import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
-import { Platform } from "react-native";
-import { Ticket, dateLabel } from "../../shared/model";
+import type { Ticket } from "../../shared/model";
 const data = (t: Ticket) =>
   JSON.stringify({
     ticketId: t.id,
@@ -31,59 +28,4 @@ export function PassQR({ ticket }: { ticket: Ticket }) {
       <Path d={d} fill="#102f38" />
     </Svg>
   );
-}
-const escape = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (v) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        v
-      ]!,
-  );
-export async function printPass(t: Ticket) {
-  const qr = await QRCode.toString(data(t), { type: "svg" });
-  const html =
-    '<html><meta charset="UTF-8"><style>body{font:18px Arial;color:#102f38;padding:32px}h1{font-size:40px}svg{width:180px}small{color:#526968}</style><h2>süz</h2><small>SÜZ · MİNİK TALONU</small><h1>' +
-    t.from +
-    " → " +
-    t.to +
-    "</h1><p>" +
-    escape(t.name) +
-    "</p><p>" +
-    escape(t.flight) +
-    " · " +
-    dateLabel(t.date) +
-    " · " +
-    t.time +
-    "</p><p>Minik " +
-    t.boarding.slice(11, 16) +
-    " · Qapı " +
-    escape(t.gate ?? "—") +
-    " · Oturacaq " +
-    t.seat +
-    "</p>" +
-    qr +
-    "<p>" +
-    escape(t.ref) +
-    "</p></html>";
-  if (Platform.OS === "web") {
-    const frame = document.createElement("iframe");
-    frame.style.cssText =
-      "position:fixed;width:1px;height:1px;right:0;bottom:0;border:0";
-    frame.onload = () => {
-      const win = frame.contentWindow;
-      if (win) {
-        win.onafterprint = () => frame.remove();
-        win.focus();
-        win.print();
-      }
-    };
-    frame.srcdoc = html;
-    document.body.appendChild(frame);
-    return;
-  }
-  const { uri } = await Print.printToFileAsync({ html });
-  if (await Sharing.isAvailableAsync())
-    await Sharing.shareAsync(uri, { mimeType: "application/pdf" });
-  else await Print.printAsync({ uri });
 }
