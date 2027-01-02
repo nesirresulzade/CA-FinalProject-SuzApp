@@ -1,4 +1,4 @@
-import { Animated, StatusBar, ScrollView } from "react-native";
+import { StatusBar, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Splash, Onboarding } from "../features/auth/Welcome";
 import { Auth } from "../features/auth/Auth";
@@ -6,7 +6,7 @@ import { useAuth } from "../features/auth/useAuth";
 import type { Session } from "../features/auth/session";
 import { C, Btn } from "../shared/ui/ui";
 import { ActionBar } from "../shared/ui/ActionBar";
-import { usePageFade } from "./usePageFade";
+import { Reveal } from "../shared/ui/Motion";
 export function AccessNavigator({
   initialPage,
   enter,
@@ -16,7 +16,6 @@ export function AccessNavigator({
 }) {
   const state = useAuth(initialPage, enter);
   const { page, slide, setSlide, go, busy, login, register, message } = state;
-  const fade = usePageFade(page, slide);
   let action;
   switch (page) {
     case "intro":
@@ -41,14 +40,16 @@ export function AccessNavigator({
       <StatusBar
         barStyle={page === "intro" ? "dark-content" : "light-content"}
       />
-      <Animated.View
-        style={{ flex: 1, opacity: fade, backgroundColor: C.paper }}
+      <Reveal
+        key={page}
+        distance={5}
+        style={{ flex: 1, backgroundColor: C.paper }}
       >
         {page === "splash" ? (
           <Splash {...state} />
         ) : (
           <ScrollView
-            key={page}
+            key={page + slide}
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
@@ -57,8 +58,12 @@ export function AccessNavigator({
             {page === "intro" ? <Onboarding {...state} /> : <Auth {...state} />}
           </ScrollView>
         )}
-      </Animated.View>
-      {action && <ActionBar message={message}>{action}</ActionBar>}
+      </Reveal>
+      {action && (
+        <Reveal key={page + "-action"} delay={80} distance={6}>
+          <ActionBar message={message}>{action}</ActionBar>
+        </Reveal>
+      )}
     </SafeAreaView>
   );
 }

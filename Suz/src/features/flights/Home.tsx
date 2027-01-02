@@ -1,3 +1,4 @@
+import { Reveal, Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View, ScrollView } from "react-native";
 import { Card, C, s, T, Tile, feedback, Tabs } from "../../shared/ui/ui";
@@ -48,7 +49,10 @@ export function Home({
 >) {
   return (
     <View style={{ paddingBottom: 18 }}>
-      <View style={{ height: 258, paddingHorizontal: 20, paddingTop: 10 }}>
+      <Reveal
+        distance={-8}
+        style={{ height: 258, paddingHorizontal: 20, paddingTop: 10 }}
+      >
         <Sky />
         <View style={s.spread}>
           <View style={{ flex: 1, alignItems: "flex-start", gap: 3 }}>
@@ -81,188 +85,190 @@ export function Home({
             )}
           </Pressable>
         </View>
-      </View>
+      </Reveal>
       <View style={{ marginTop: -66, paddingHorizontal: 16, gap: 15 }}>
-        <Card
-          style={{
-            padding: 14,
-            gap: 10,
-            borderColor: "white",
-            borderRadius: 24,
-          }}
-        >
-          <Tabs
-            values={["Tək yön", "Gediş-dönüş"]}
-            value={round ? "Gediş-dönüş" : "Tək yön"}
-            onSelect={(v) =>
-              v === "Gediş-dönüş" ? openRoute("round") : setRound(false)
-            }
-          />
-          <View style={[s.row, { paddingHorizontal: 6, paddingVertical: 2 }]}>
-            {[origin, dest].map((code, i) => (
-              <React.Fragment key={i}>
-                {i === 1 && (
+        <Sections>
+          <Card
+            style={{
+              padding: 14,
+              gap: 10,
+              borderColor: "white",
+              borderRadius: 24,
+            }}
+          >
+            <Tabs
+              values={["Tək yön", "Gediş-dönüş"]}
+              value={round ? "Gediş-dönüş" : "Tək yön"}
+              onSelect={(v) =>
+                v === "Gediş-dönüş" ? openRoute("round") : setRound(false)
+              }
+            />
+            <View style={[s.row, { paddingHorizontal: 6, paddingVertical: 2 }]}>
+              {[origin, dest].map((code, i) => (
+                <React.Fragment key={i}>
+                  {i === 1 && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Marşrutu dəyiş"
+                      onPress={() => openRoute("reverse")}
+                      style={(p) => [
+                        s.back,
+                        { backgroundColor: C.pale, borderWidth: 0 },
+                        feedback(p),
+                      ]}
+                    >
+                      <Glyph name="swap" />
+                    </Pressable>
+                  )}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Marşrutu dəyiş"
-                    onPress={() => openRoute("reverse")}
+                    onPress={() => openPick(i === 0 ? "origin" : "dest")}
                     style={(p) => [
-                      s.back,
-                      { backgroundColor: C.pale, borderWidth: 0 },
+                      { flex: 1, alignItems: i ? "flex-end" : "flex-start" },
                       feedback(p),
                     ]}
                   >
-                    <Glyph name="swap" />
+                    <T size={12} color={C.muted}>
+                      {i ? "Haraya" : "Haradan"}
+                    </T>
+                    <T size={31} bold>
+                      {code}
+                    </T>
+                    <T size={14} color={C.muted}>
+                      {cities[code]}
+                    </T>
                   </Pressable>
-                )}
+                </React.Fragment>
+              ))}
+            </View>
+            <View style={s.row}>
+              <Tile
+                label="Uçuş tarixi"
+                icon={round ? undefined : "calendar"}
+                value={dateLabel(date)}
+                onPress={() => openPick("date")}
+              />
+              {round && (
+                <Tile
+                  label="Dönüş tarixi"
+                  value={dateLabel(returnDate)}
+                  onPress={() => openPick("return")}
+                />
+              )}
+            </View>
+            <View style={s.row}>
+              <Tile
+                label="Sərnişin"
+                icon="person"
+                value={count + " böyük"}
+                onPress={() => openPick("count")}
+              />
+              <Tile
+                label="Sinif"
+                icon="down"
+                value={klass}
+                onPress={() => openPick("class")}
+              />
+            </View>
+          </Card>
+
+          {upcoming && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openTicket(upcoming)}
+              style={(p) => [
+                s.row,
+                {
+                  backgroundColor: C.dark,
+                  paddingHorizontal: 15,
+                  borderRadius: 19,
+                  gap: 13,
+                },
+                feedback(p),
+              ]}
+            >
+              <Glyph name="plane" color={C.lime} size={26} />
+              <View style={{ flex: 1, gap: 4, paddingVertical: 15 }}>
+                <T color="white" bold size={17}>
+                  {upcoming.from} → {upcoming.to}
+                </T>
+                <T size={12} color="#c5d7f7">
+                  {dayMonth(upcoming.date)} · {upcoming.time} · {upcoming.seat}
+                </T>
+              </View>
+              <View
+                style={{
+                  height: 46,
+                  borderRightColor: "#6881a4",
+                  borderRightWidth: 1,
+                  borderStyle: "dashed",
+                }}
+              />
+              <View style={{ alignItems: "center", gap: 4 }}>
+                <Glyph name="ticket" color={C.lime} />
+                <T size={12} bold color="white">
+                  Minik talonu
+                </T>
+              </View>
+            </Pressable>
+          )}
+          <T bold size={21}>
+            Seçilən tarixdə uçuşlar
+          </T>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12 }}
+          >
+            {Object.keys(cities)
+              .filter((c) => c !== origin && destinationPrice(c) != null)
+              .map((code) => (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => openPick(i === 0 ? "origin" : "dest")}
-                  style={(p) => [
-                    { flex: 1, alignItems: i ? "flex-end" : "flex-start" },
-                    feedback(p),
-                  ]}
+                  key={code}
+                  onPress={() => setDest(code)}
+                  style={(p) => [{ width: 147, gap: 4 }, feedback(p)]}
                 >
-                  <T size={12} color={C.muted}>
-                    {i ? "Haraya" : "Haradan"}
-                  </T>
-                  <T size={31} bold>
-                    {code}
-                  </T>
-                  <T size={14} color={C.muted}>
+                  <View
+                    style={{
+                      width: 147,
+                      height: 147,
+                      borderRadius: 19,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <City code={code} />
+                  </View>
+                  <T bold size={16}>
                     {cities[code]}
                   </T>
+                  <T size={14} color={C.action}>
+                    {destinationPrice(code)} ₼-dən
+                  </T>
                 </Pressable>
-              </React.Fragment>
-            ))}
-          </View>
-          <View style={s.row}>
-            <Tile
-              label="Uçuş tarixi"
-              icon={round ? undefined : "calendar"}
-              value={dateLabel(date)}
-              onPress={() => openPick("date")}
-            />
-            {round && (
-              <Tile
-                label="Dönüş tarixi"
-                value={dateLabel(returnDate)}
-                onPress={() => openPick("return")}
-              />
-            )}
-          </View>
-          <View style={s.row}>
-            <Tile
-              label="Sərnişin"
-              icon="person"
-              value={count + " böyük"}
-              onPress={() => openPick("count")}
-            />
-            <Tile
-              label="Sinif"
-              icon="down"
-              value={klass}
-              onPress={() => openPick("class")}
-            />
-          </View>
-        </Card>
-
-        {upcoming && (
+              ))}
+          </ScrollView>
           <Pressable
             accessibilityRole="button"
-            onPress={() => openTicket(upcoming)}
             style={(p) => [
               s.row,
               {
-                backgroundColor: C.dark,
-                paddingHorizontal: 15,
-                borderRadius: 19,
-                gap: 13,
+                minHeight: 62,
+                backgroundColor: C.pale,
+                padding: 15,
+                borderRadius: 16,
               },
               feedback(p),
             ]}
+            onPress={exploreCabin}
           >
-            <Glyph name="plane" color={C.lime} size={26} />
-            <View style={{ flex: 1, gap: 4, paddingVertical: 15 }}>
-              <T color="white" bold size={17}>
-                {upcoming.from} → {upcoming.to}
-              </T>
-              <T size={12} color="#c5d7f7">
-                {dayMonth(upcoming.date)} · {upcoming.time} · {upcoming.seat}
-              </T>
+            <Icon name="cube" size={24} />
+            <View style={{ flex: 1 }}>
+              <T bold>3D kabini kəşf et</T>
             </View>
-            <View
-              style={{
-                height: 46,
-                borderRightColor: "#6881a4",
-                borderRightWidth: 1,
-                borderStyle: "dashed",
-              }}
-            />
-            <View style={{ alignItems: "center", gap: 4 }}>
-              <Glyph name="ticket" color={C.lime} />
-              <T size={12} bold color="white">
-                Minik talonu
-              </T>
-            </View>
+            <Glyph name="arrow" />
           </Pressable>
-        )}
-        <T bold size={21}>
-          Seçilən tarixdə uçuşlar
-        </T>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12 }}
-        >
-          {Object.keys(cities)
-            .filter((c) => c !== origin && destinationPrice(c) != null)
-            .map((code) => (
-              <Pressable
-                accessibilityRole="button"
-                key={code}
-                onPress={() => setDest(code)}
-                style={(p) => [{ width: 147, gap: 4 }, feedback(p)]}
-              >
-                <View
-                  style={{
-                    width: 147,
-                    height: 147,
-                    borderRadius: 19,
-                    overflow: "hidden",
-                  }}
-                >
-                  <City code={code} />
-                </View>
-                <T bold size={16}>
-                  {cities[code]}
-                </T>
-                <T size={14} color={C.action}>
-                  {destinationPrice(code)} ₼-dən
-                </T>
-              </Pressable>
-            ))}
-        </ScrollView>
-        <Pressable
-          accessibilityRole="button"
-          style={(p) => [
-            s.row,
-            {
-              minHeight: 62,
-              backgroundColor: C.pale,
-              padding: 15,
-              borderRadius: 16,
-            },
-            feedback(p),
-          ]}
-          onPress={exploreCabin}
-        >
-          <Icon name="cube" size={24} />
-          <View style={{ flex: 1 }}>
-            <T bold>3D kabini kəşf et</T>
-          </View>
-          <Glyph name="arrow" />
-        </Pressable>
+        </Sections>
       </View>
     </View>
   );

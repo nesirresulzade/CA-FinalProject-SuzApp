@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { activeTrip } from "../../api/trips/tickets";
 import { Pressable, View } from "react-native";
@@ -31,7 +32,7 @@ export function BoardingPass({ current }: Pick<Journey, "current">) {
   if (current.cancelled) return <T>Bilet ləğv edilib.</T>;
   const boarding = current.boarding.slice(11, 16);
   return (
-    <>
+    <Sections>
       <View style={[s.row, { paddingVertical: 8 }]}>
         <View style={[s.back, { backgroundColor: C.lime, borderWidth: 0 }]}>
           <Glyph name="check" color={C.ink} />
@@ -99,7 +100,7 @@ export function BoardingPass({ current }: Pick<Journey, "current">) {
           </T>
         </View>
       </Card>
-    </>
+    </Sections>
   );
 }
 export function Download({
@@ -145,7 +146,7 @@ export function Download({
 }
 export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
   return (
-    <>
+    <Sections>
       <Header title="Keçmiş minik talonu" back={back} />
       <RouteCard
         from={current.from}
@@ -168,7 +169,7 @@ export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
           Minik {current.boarding.slice(11, 16)} / Qapı {current.gate ?? "—"}
         </T>
       </Card>
-    </>
+    </Sections>
   );
 }
 export function Trips({
@@ -195,7 +196,7 @@ export function Trips({
   const [confirm, setConfirm] = React.useState("");
   const filtered = tickets.filter((t) => activeTrip(t) === active);
   return (
-    <>
+    <Sections>
       <Header title="Biletlərim" back={() => root("home")} />
       <Tabs
         values={["Aktiv uçuşlar", "Keçmiş uçuşlar"]}
@@ -267,6 +268,6 @@ export function Trips({
         </View>
       ))}
       {!filtered.length && <T color={C.muted}>Bu bölmədə bilet yoxdur.</T>}
-    </>
+    </Sections>
   );
 }

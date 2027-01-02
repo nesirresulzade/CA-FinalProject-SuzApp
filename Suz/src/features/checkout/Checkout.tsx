@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { View } from "react-native";
 import { C, Field, T } from "../../shared/ui/ui";
@@ -39,7 +40,7 @@ export function Passenger({
   | "date"
 >) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={"Sərnişin məlumatları"} />
       <View style={{ borderRadius: 12, backgroundColor: C.pale, padding: 13 }}>
         <T bold color={C.action}>
@@ -103,6 +104,6 @@ export function Passenger({
           </View>
         ))}
       </View>
-    </>
+    </Sections>
   );
 }

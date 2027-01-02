@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { RouteCard, Header } from "../../shared/ui/FlightUI";
@@ -28,7 +29,7 @@ export function RouteSearch({
   | "openPick"
 >) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={round ? "Gediş-dönüş" : "Əks marşrut"} />
       <RouteCard
         from={origin}
@@ -74,7 +75,7 @@ export function RouteSearch({
           />
         </View>
       </View>
-    </>
+    </Sections>
   );
 }
 
@@ -115,7 +116,7 @@ export function RouteSummary({
     );
   const total = legs.reduce((sum, l) => sum + l.flight.price * count, 0);
   return (
-    <>
+    <Sections>
       <Header back={back} title={origin + (round ? " ⇄ " : " → ") + dest} />
       <Pressable
         accessibilityRole="button"
@@ -152,7 +153,6 @@ export function RouteSummary({
           </View>
         </View>
       </Pressable>
-      <View style={{ flex: 1 }} />
-    </>
+    </Sections>
   );
 }

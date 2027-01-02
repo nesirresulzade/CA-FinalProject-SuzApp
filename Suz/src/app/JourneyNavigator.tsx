@@ -1,6 +1,6 @@
 import { Actions } from "./Actions";
 import React from "react";
-import { Animated, ScrollView, StatusBar, View } from "react-native";
+import { ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { C, s } from "../shared/ui/ui";
 import { useJourney } from "./useJourney";
@@ -17,7 +17,7 @@ import CabinScreen from "../features/cabin/CabinScreen";
 import { seatFee } from "../shared/model";
 import { RouteSearch, RouteSummary } from "../features/flights/Routes";
 import { Profile, Notifications } from "../features/profile/Profile";
-import { usePageFade } from "./usePageFade";
+import { Reveal } from "../shared/ui/Motion";
 import type { Profile as Identity } from "../api/profile/getProfile";
 const screens: Record<
   Exclude<ReturnType<typeof useJourney>["page"], "map" | "cabin">,
@@ -48,7 +48,6 @@ export function JourneyNavigator({
 }) {
   const journey = useJourney(profile, logout, token);
   const { page, seat, setSeat, blocked, back, pickSeat } = journey;
-  const fade = usePageFade(page);
   const homeNav = ["home", "trips", "profile"].includes(page);
   if (page === "cabin")
     return (
@@ -75,11 +74,11 @@ export function JourneyNavigator({
             : "dark-content"
         }
       />
-      <Animated.View
-        style={{ flex: 1, opacity: fade, backgroundColor: C.paper }}
-      >
+      <View style={{ flex: 1, backgroundColor: C.paper }}>
         {page === "map" ? (
-          <SeatSelection {...journey} />
+          <Reveal style={{ flex: 1 }}>
+            <SeatSelection {...journey} />
+          </Reveal>
         ) : (
           <ScrollView
             style={{ flex: 1 }}
@@ -99,7 +98,7 @@ export function JourneyNavigator({
             {React.createElement(screens[page], journey)}
           </ScrollView>
         )}
-      </Animated.View>
+      </View>
       <Actions {...journey} />
       {homeNav && <BottomTabs {...journey} />}
       {journey.picker !== "" && <SearchPicker {...journey} />}
