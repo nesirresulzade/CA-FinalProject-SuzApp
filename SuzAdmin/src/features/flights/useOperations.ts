@@ -78,7 +78,8 @@ export function useOperations(
     token,
     expire,
     revision,
-    0,
+    page === "flight" ? 15000 : 0,
+    page === "flight",
   );
   const report = useResource<RevenueData>(
     active === "revenue" ? reportPath : "",

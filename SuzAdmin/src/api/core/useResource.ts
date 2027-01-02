@@ -7,6 +7,7 @@ export function useResource<T>(
   expire: () => void,
   version = 0,
   pollMs = 20000,
+  visibleOnly = false,
 ) {
   const [result, set] = useState<{
     path: string;
@@ -22,7 +23,15 @@ export function useResource<T>(
     }
     let controller: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
+    let running = false;
+    function resume() {
+      if (document.hidden || running) return;
+      clearTimeout(timer);
+      void refresh();
+    }
     async function refresh() {
+      if (disposed || (visibleOnly && document.hidden)) return;
+      running = true;
       const current = new AbortController();
       controller = current;
       const timeout = setTimeout(() => current.abort(), 12000);
@@ -37,6 +46,7 @@ export function useResource<T>(
         }
         set({ path, token, error: "Məlumat alınmadı." });
       } finally {
+        running = false;
         clearTimeout(timeout);
       }
       if (!disposed && pollMs > 0) timer = setTimeout(refresh, pollMs);
@@ -49,13 +59,16 @@ export function useResource<T>(
       value:
         prev?.path === path && prev.token === token ? prev.value : undefined,
     }));
+    if (visibleOnly && pollMs > 0)
+      document.addEventListener("visibilitychange", resume);
     // Skip a development StrictMode mount that is cleaned up immediately.
     timer = setTimeout(refresh, 0);
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", resume);
       clearTimeout(timer);
       controller?.abort();
     };
-  }, [path, token, expire, version, pollMs]);
+  }, [path, token, expire, version, pollMs, visibleOnly]);
   return result?.path === path && result.token === token ? result : undefined;
 }
