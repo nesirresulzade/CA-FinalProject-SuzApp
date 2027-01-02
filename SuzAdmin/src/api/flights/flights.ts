@@ -2,10 +2,24 @@ export const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Baku" }).format(
     new Date(),
   );
-export const day = new Intl.DateTimeFormat("az-AZ", {
-  timeZone: "Asia/Baku",
-  dateStyle: "long",
-}).format(new Date());
+const months = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avqust",
+  "sentyabr",
+  "oktyabr",
+  "noyabr",
+  "dekabr",
+];
+export function reportDate() {
+  const [year, month, day] = today().split("-");
+  return `${Number(day)} ${months[Number(month) - 1]} ${year}`;
+}
 export const states = ["Plan üzrə", "Minik gedir", "Gecikir", "Uçub"];
 export type Flight = {
   id: string;
