@@ -1,3 +1,5 @@
+import { Reveal } from "../../shared/ui/Motion";
+import { Panorama, FlightTrail, CabinWindow, FloatingPass } from "./FlightArt";
 import React from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { Btn, C, Card, s, T } from "../../shared/ui/ui";
@@ -8,18 +10,20 @@ import type { AuthState } from "./useAuth";
 export function Splash({ go }: AuthState) {
   return (
     <View style={{ flex: 1, paddingHorizontal: 26, paddingVertical: 34 }}>
-      <Sky dim />
-      <View style={{ flex: 1, alignItems: "center", paddingTop: "13%" }}>
+      <Panorama>
+        <Sky dim />
+      </Panorama>
+      <Reveal style={{ flex: 1, alignItems: "center", paddingTop: "13%" }}>
         <Brand size={58} />
-      </View>
-      <View style={{ gap: 24 }}>
+      </Reveal>
+      <Reveal delay={130} style={{ gap: 24 }}>
         <T bold color="white" size={37}>
           Səfərin buradan başlayır.
         </T>
         <Btn tone={C.white} onPress={() => go("intro")}>
           Başla
         </Btn>
-      </View>
+      </Reveal>
     </View>
   );
 }
@@ -65,23 +69,24 @@ export function Onboarding({ slide, setSlide, go }: AuthState) {
           </T>
         </Pressable>
       </View>
-      <View
+      <Reveal
+        key={slide}
         style={{
-          height: Math.min(490, Math.max(260, height * 0.51)),
+          height: Math.min(460, Math.max(246, height * 0.46)),
           borderRadius: 28,
           overflow: "hidden",
           backgroundColor: C.dark,
           justifyContent: "flex-end",
         }}
       >
-        {slide === 0 ? <City code="IST" /> : <Sky dim />}
+        <Panorama>{slide === 0 ? <City code="IST" /> : <Sky dim />}</Panorama>
         {slide === 0 ? (
           <Card style={{ margin: 14, gap: 6 }}>
             <View style={s.row}>
               <T size={29} bold>
                 GYD
               </T>
-              <FlightLine />
+              <FlightTrail />
               <T bold size={29}>
                 IST
               </T>
@@ -92,54 +97,63 @@ export function Onboarding({ slide, setSlide, go }: AuthState) {
             </View>
           </Card>
         ) : slide === 1 ? (
-          <View style={{ padding: 24, gap: 4 }}>
-            <T color="white" bold size={48}>
-              12A
-            </T>
-            <T color="white" size={16}>
-              Ekonom · Pəncərə kənarı
-            </T>
-          </View>
+          <>
+            <CabinWindow />
+            <View style={{ padding: 18, gap: 2 }}>
+              <T color="white" bold size={48}>
+                12A
+              </T>
+              <T color="white" size={16}>
+                Ekonom · Pəncərə kənarı
+              </T>
+            </View>
+          </>
         ) : (
-          <Card style={{ margin: 20, gap: 22, marginBottom: 36 }}>
-            <View style={s.spread}>
-              <Brand size={22} light={false} />
-              <T bold>J2 075</T>
-            </View>
-            <View style={s.row}>
-              <T bold size={31}>
-                GYD
-              </T>
-              <FlightLine />
-              <T bold size={31}>
-                IST
-              </T>
-            </View>
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderColor: C.line,
-                borderStyle: "dashed",
-                paddingTop: 18,
-              }}
-            >
+          <FloatingPass>
+            <Card style={{ margin: 16, gap: 14, marginBottom: 22 }}>
               <View style={s.spread}>
-                {["Minik", "Qapı", "Oturacaq"].map((v, i) => (
-                  <View key={v}>
-                    <T size={13} color={C.muted}>
-                      {v}
-                    </T>
-                    <T size={19} bold>
-                      {["08:40", "B12", "12A"][i]}
-                    </T>
-                  </View>
-                ))}
+                <Brand size={22} light={false} />
+                <T bold>J2 075</T>
               </View>
-            </View>
-          </Card>
+              <View style={s.row}>
+                <T bold size={31}>
+                  GYD
+                </T>
+                <FlightLine />
+                <T bold size={31}>
+                  IST
+                </T>
+              </View>
+              <View
+                style={{
+                  borderTopWidth: 1,
+                  borderColor: C.line,
+                  borderStyle: "dashed",
+                  paddingTop: 18,
+                }}
+              >
+                <View style={s.spread}>
+                  {["Minik", "Qapı", "Oturacaq"].map((v, i) => (
+                    <View key={v}>
+                      <T size={13} color={C.muted}>
+                        {v}
+                      </T>
+                      <T size={19} bold>
+                        {["08:40", "B12", "12A"][i]}
+                      </T>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            </Card>
+          </FloatingPass>
         )}
-      </View>
-      <View style={{ flexGrow: 1, justifyContent: "center", gap: 8 }}>
+      </Reveal>
+      <Reveal
+        key={item.title}
+        delay={90}
+        style={{ flexGrow: 1, justifyContent: "center", gap: 8 }}
+      >
         <View style={s.row}>
           {intro.map((v, i) => (
             <Pressable
@@ -166,7 +180,7 @@ export function Onboarding({ slide, setSlide, go }: AuthState) {
         <T color={C.muted} size={17}>
           {item.body}
         </T>
-      </View>
+      </Reveal>
     </View>
   );
 }

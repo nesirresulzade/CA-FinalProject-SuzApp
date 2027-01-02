@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Glyph } from "../../shared/ui/Scenery";
@@ -30,7 +31,7 @@ export function Profile({
     new Set([regName, ...tickets.map((t) => t.name)]),
   );
   return (
-    <>
+    <Sections>
       <Header title="Profil" back={() => root("home")} />
       <Card color={C.ink} style={{ gap: 6, padding: 20 }}>
         <T color={C.lime} size={13} bold>
@@ -113,7 +114,7 @@ export function Profile({
           </View>
         ))}
       </Card>
-    </>
+    </Sections>
   );
 }
 export function Notifications({
@@ -122,7 +123,7 @@ export function Notifications({
   openTicket,
 }: Pick<Journey, "back" | "upcoming" | "openTicket">) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={"Bildirişlər"} />
       {upcoming ? (
         <Pressable
@@ -144,6 +145,6 @@ export function Notifications({
       ) : (
         <T>Yeni bildiriş yoxdur.</T>
       )}
-    </>
+    </Sections>
   );
 }

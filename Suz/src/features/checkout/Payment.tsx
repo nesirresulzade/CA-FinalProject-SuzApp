@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { View } from "react-native";
 import { Card, C, s, T } from "../../shared/ui/ui";
@@ -29,7 +30,7 @@ export function Payment({
   | "expires"
 >) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={"Ödəniş"} />
       <Card
         color={C.ink}
@@ -72,6 +73,6 @@ export function Payment({
         Ödəniş simulyasiyasıdır. Kartdan pul tutulmur. Geri qayıtsanız, bron
         buraxılacaq.
       </T>
-    </>
+    </Sections>
   );
 }

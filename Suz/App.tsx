@@ -1,3 +1,4 @@
+import { MotionProvider } from "./src/shared/ui/Motion";
 import { CatalogGate } from "./src/app/CatalogGate";
 import { request } from "./src/api/core/client";
 import type { LoginResponse } from "./src/api/login/login";
@@ -43,25 +44,32 @@ export default function App() {
   }
   return (
     <SafeAreaProvider>
-      <View
-        style={{ flex: 1, backgroundColor: "#dde6f4", alignItems: "center" }}
-      >
+      <MotionProvider>
         <View
-          style={{ flex: 1, width: "100%", maxWidth: 520, overflow: "hidden" }}
+          style={{ flex: 1, backgroundColor: "#dde6f4", alignItems: "center" }}
         >
-          {session ? (
-            <CatalogGate>
-              <JourneyNavigator
-                token={session.accessToken}
-                profile={session.profile}
-                logout={logout}
-              />
-            </CatalogGate>
-          ) : (
-            <AccessNavigator initialPage={initial} enter={enter} />
-          )}
+          <View
+            style={{
+              flex: 1,
+              width: "100%",
+              maxWidth: 520,
+              overflow: "hidden",
+            }}
+          >
+            {session ? (
+              <CatalogGate>
+                <JourneyNavigator
+                  token={session.accessToken}
+                  profile={session.profile}
+                  logout={logout}
+                />
+              </CatalogGate>
+            ) : (
+              <AccessNavigator initialPage={initial} enter={enter} />
+            )}
+          </View>
         </View>
-      </View>
+      </MotionProvider>
     </SafeAreaProvider>
   );
 }

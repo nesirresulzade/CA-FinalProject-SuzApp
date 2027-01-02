@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Card, C, s, T, Tabs } from "../../shared/ui/ui";
@@ -56,7 +57,7 @@ export function Results({
   | "go"
 >) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={here + " → " + there} />
       <T color={C.muted}>
         {cities[here]} — {cities[there]} {leg ? "· Dönüş" : ""} · {count}{" "}
@@ -239,6 +240,6 @@ export function Results({
           </Card>
         </Pressable>
       ))}
-    </>
+    </Sections>
   );
 }

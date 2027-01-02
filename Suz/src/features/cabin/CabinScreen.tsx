@@ -1,3 +1,4 @@
+import { Reveal } from "../../shared/ui/Motion";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -108,7 +109,7 @@ export default function CabinScreen({
         ) : status === "loading" ? (
           <ActivityIndicator size="large" color={C.lime} />
         ) : null}
-        <View pointerEvents="box-none" style={{ gap: 12 }}>
+        <Reveal style={{ gap: 12 }} delay={65}>
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
@@ -170,7 +171,7 @@ export default function CabinScreen({
                   (price ? price + " ₼" : "Pulsuz")}
             </Btn>
           </View>
-        </View>
+        </Reveal>
       </View>
     </View>
   );

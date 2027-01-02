@@ -1,3 +1,4 @@
+import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View, ScrollView } from "react-native";
 import { Card, C, s, T } from "../../shared/ui/ui";
@@ -27,7 +28,7 @@ export function Details({
   "back" | "here" | "there" | "legDate" | "flight" | "fare" | "setFare"
 >) {
   return (
-    <>
+    <Sections>
       <Header back={back} title={"Uçuş detalları"} />
       <RouteCard
         from={here}
@@ -107,6 +108,6 @@ export function Details({
           </Pressable>
         ))}
       </ScrollView>
-    </>
+    </Sections>
   );
 }
