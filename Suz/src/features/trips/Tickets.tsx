@@ -1,3 +1,4 @@
+import { ListSkeleton } from "../../shared/ui/Skeleton";
 import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { activeTrip } from "../../api/trips/tickets";
@@ -132,8 +133,8 @@ export function Download({
   }
   return (
     <>
-      <Btn secondary disabled={pending} onPress={save}>
-        {pending ? "Yüklənir…" : "PDF yüklə"}
+      <Btn secondary busy={pending} onPress={save}>
+        PDF yüklə
       </Btn>
       {!!notice && (
         <T center size={14} color={C.muted}>
@@ -175,6 +176,8 @@ export function PastPass({ current, back }: Pick<Journey, "current" | "back">) {
 export function Trips({
   token,
   cancel,
+  ready,
+  cancelling,
   tripError,
   tickets,
   tripTab,
@@ -185,6 +188,8 @@ export function Trips({
   Journey,
   | "token"
   | "cancel"
+  | "ready"
+  | "cancelling"
   | "tripError"
   | "tickets"
   | "tripTab"
@@ -203,6 +208,7 @@ export function Trips({
         value={tripTab}
         onSelect={setTripTab}
       />
+      {!ready && <ListSkeleton />}
       {!!tripError && <T>{tripError}</T>}
       {filtered.map((t) => (
         <View key={t.ref} style={{ gap: 6 }}>
@@ -261,13 +267,20 @@ export function Trips({
                 </Btn>
               </>
             ) : (
-              <Btn secondary onPress={() => setConfirm(t.id)}>
+              <Btn
+                secondary
+                disabled={!!cancelling}
+                busy={cancelling === t.id}
+                onPress={() => setConfirm(t.id)}
+              >
                 {"Bileti ləğv et · " + t.fare}
               </Btn>
             ))}
         </View>
       ))}
-      {!filtered.length && <T color={C.muted}>Bu bölmədə bilet yoxdur.</T>}
+      {ready && !tripError && !filtered.length && (
+        <T color={C.muted}>Bu bölmədə bilet yoxdur.</T>
+      )}
     </Sections>
   );
 }

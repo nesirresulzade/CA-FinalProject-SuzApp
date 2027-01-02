@@ -1,3 +1,4 @@
+import { ButtonSkeleton } from "./Skeleton";
 import icons from "../../generated/icons";
 import { Icon, type IconName } from "./Artwork";
 import React from "react";
@@ -63,6 +64,7 @@ export function Btn({
   children,
   onPress,
   secondary = false,
+  busy = false,
   disabled = false,
   tone,
   icon,
@@ -70,6 +72,7 @@ export function Btn({
   children: string;
   onPress: () => void;
   secondary?: boolean;
+  busy?: boolean;
   disabled?: boolean;
   tone?: string;
   icon?: IconName;
@@ -77,15 +80,16 @@ export function Btn({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
         s.btn,
         {
-          backgroundColor: disabled
-            ? (tone ?? C.line)
-            : (tone ?? (secondary ? C.white : C.action)),
+          backgroundColor:
+            disabled || busy
+              ? (tone ?? C.line)
+              : (tone ?? (secondary ? C.white : C.action)),
           borderWidth: secondary ? 1 : 0,
           borderColor: C.line,
           opacity: pressed ? 0.8 : 1,
@@ -93,16 +97,22 @@ export function Btn({
         },
       ]}
     >
-      {icon && <Icon name={icon} size={20} />}
-      <T
-        bold
-        center
-        color={
-          disabled && !tone ? C.muted : secondary || tone ? C.ink : C.white
-        }
-      >
-        {children}
-      </T>
+      {busy ? (
+        <ButtonSkeleton />
+      ) : (
+        <>
+          {icon && <Icon name={icon} size={20} />}
+          <T
+            bold
+            center
+            color={
+              disabled && !tone ? C.muted : secondary || tone ? C.ink : C.white
+            }
+          >
+            {children}
+          </T>
+        </>
+      )}
     </Pressable>
   );
 }

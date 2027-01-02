@@ -27,8 +27,8 @@ export function AccessNavigator({
       break;
     case "auth":
       action = (
-        <Btn disabled={busy} onPress={login}>
-          {busy ? "Yoxlanılır…" : register ? "Qeydiyyatdan keç" : "Daxil ol"}
+        <Btn busy={busy} onPress={login}>
+          {register ? "Qeydiyyatdan keç" : "Daxil ol"}
         </Btn>
       );
       break;

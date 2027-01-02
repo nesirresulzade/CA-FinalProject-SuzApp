@@ -143,11 +143,12 @@ export function CabinWindow() {
     <Animated.View
       style={{
         alignSelf: "center",
-        height: "55%",
-        aspectRatio: 0.72,
+        height: "56%",
+        boxShadow: "0 0 0 6px #647fa6, 0 0 0 12px #25446e, 0 15px 40px #071936",
+        aspectRatio: 0.78,
         borderRadius: 140,
         borderWidth: 8,
-        borderColor: "#ffffffcc",
+        borderColor: "#dee8f7",
         overflow: "hidden",
         transform: [
           {

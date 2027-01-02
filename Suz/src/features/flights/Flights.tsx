@@ -1,3 +1,4 @@
+import { ListSkeleton, Bone } from "../../shared/ui/Skeleton";
 import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -30,10 +31,12 @@ export function Results({
   setFlight,
   go,
   routePrice,
+  searching,
   searchStatus,
 }: Pick<
   Journey,
   | "routePrice"
+  | "searching"
   | "searchStatus"
   | "back"
   | "here"
@@ -107,11 +110,15 @@ export function Results({
               <T color={i === 1 ? "white" : C.ink} bold size={13}>
                 {dateLabel(d, true)}
               </T>
-              <T size={12} color={i === 1 ? C.lime : C.muted}>
-                {routePrice(here, there, d) != null
-                  ? routePrice(here, there, d) + " ₼"
-                  : "—"}
-              </T>
+              {searching ? (
+                <Bone width={42} height={16} />
+              ) : (
+                <T size={12} color={i === 1 ? C.lime : C.muted}>
+                  {routePrice(here, there, d) != null
+                    ? routePrice(here, there, d) + " ₼"
+                    : "—"}
+                </T>
+              )}
             </Card>
           </Pressable>
         ))}
@@ -122,9 +129,13 @@ export function Results({
         onSelect={(v) => setDirectOnly(v === "Birbaşa uçuşlar")}
       />
       <View style={s.spread}>
-        <T color={C.muted} size={13}>
-          {choices.length} uçuş
-        </T>
+        {searching ? (
+          <Bone width={61} />
+        ) : (
+          <T color={C.muted} size={13}>
+            {choices.length} uçuş
+          </T>
+        )}
         <View style={{ flexDirection: "row", gap: 14 }}>
           {["Ən ucuz", "Ən sürətli"].map((v) => (
             <Pressable
@@ -151,7 +162,11 @@ export function Results({
         </View>
       </View>
 
-      {!choices.length && <T center>{searchStatus}</T>}
+      {searching ? (
+        <ListSkeleton count={3} />
+      ) : (
+        !choices.length && <T center>{searchStatus}</T>
+      )}
       {choices.map((f) => (
         <Pressable
           accessibilityRole="button"

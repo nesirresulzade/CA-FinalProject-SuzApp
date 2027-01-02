@@ -1,3 +1,4 @@
+import { ListSkeleton } from "../../shared/ui/Skeleton";
 import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -9,6 +10,7 @@ import { activeTrip } from "../../api/trips/tickets";
 import { dayMonth, cities } from "../../shared/model";
 
 export function Profile({
+  ready,
   regName,
   email,
   tickets,
@@ -18,6 +20,7 @@ export function Profile({
   setTripTab,
 }: Pick<
   Journey,
+  | "ready"
   | "regName"
   | "email"
   | "tickets"
@@ -26,6 +29,13 @@ export function Profile({
   | "openTicket"
   | "setTripTab"
 >) {
+  if (!ready)
+    return (
+      <>
+        <Header title="Profil" back={() => root("home")} />
+        <ListSkeleton count={3} />
+      </>
+    );
   const active = tickets.filter(activeTrip).length;
   const passengers = Array.from(
     new Set([regName, ...tickets.map((t) => t.name)]),
@@ -118,14 +128,17 @@ export function Profile({
   );
 }
 export function Notifications({
+  ready,
   back,
   upcoming,
   openTicket,
-}: Pick<Journey, "back" | "upcoming" | "openTicket">) {
+}: Pick<Journey, "ready" | "back" | "upcoming" | "openTicket">) {
   return (
     <Sections>
       <Header back={back} title={"Bildirişlər"} />
-      {upcoming ? (
+      {!ready ? (
+        <ListSkeleton count={1} />
+      ) : upcoming ? (
         <Pressable
           style={feedback}
           accessibilityRole="button"

@@ -1,6 +1,7 @@
+import { CabinSkeleton } from "../../shared/ui/Skeleton";
 import { Reveal } from "../../shared/ui/Motion";
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glyph } from "../../shared/ui/Scenery";
 import Viewer from "./Viewer";
@@ -107,7 +108,7 @@ export default function CabinScreen({
             </Btn>
           </View>
         ) : status === "loading" ? (
-          <ActivityIndicator size="large" color={C.lime} />
+          <CabinSkeleton />
         ) : null}
         <Reveal style={{ gap: 12 }} delay={65}>
           <Pressable
