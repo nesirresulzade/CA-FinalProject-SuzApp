@@ -436,6 +436,12 @@ namespace Suz.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(13)");
+
                     b.Property<bool>("Refundable")
                         .HasColumnType("bit");
 
@@ -460,6 +466,9 @@ namespace Suz.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(12,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
 
                     b.HasIndex("BookingId", "Sequence")
                         .IsUnique();

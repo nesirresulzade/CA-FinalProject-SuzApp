@@ -35,8 +35,7 @@ public sealed class Ticket
     public bool Occupied { get; set; } = true;
     public DateTimeOffset? Issued { get; set; }
     public DateTimeOffset? Cancelled { get; set; }
-    public string Reference => FormatReference(Id);
-    public static string FormatReference(Guid id) => "SZ-" + id.ToString("N").ToUpperInvariant();
+    public required string Reference { get; init; }
 }
 
 public sealed class Payment
