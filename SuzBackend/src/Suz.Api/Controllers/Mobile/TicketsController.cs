@@ -1,3 +1,4 @@
+using Suz.Api.BoardingPasses;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,25 @@ public sealed class TicketsController(SuzDbContext db, TimeProvider clock) : Con
             flight = t.Flight.Code, time = t.Flight.Departure.ToString("HH:mm"), date = t.Flight.Departure.ToString("yyyy-MM-dd"),
             t.Flight.Departure, t.Flight.Boarding, refundable = t.Refundable && t.Flight.Boarding > now && t.Cancelled == null
         }));
+    }
+
+    [HttpGet("{id:guid}/pass")]
+    [EndpointSummary("Aktiv biletin minik talonunu PDF olaraq yüklə")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "application/pdf")]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Pass(Guid id, CancellationToken ct)
+    {
+        var ticket = await Mine.AsNoTracking()
+            .Include(t => t.Flight).ThenInclude(f => f.Origin)
+            .Include(t => t.Flight).ThenInclude(f => f.Destination)
+            .SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (ticket == null) return NotFound();
+        if (ticket.Cancelled != null || !ticket.Occupied || ticket.Flight.Archived ||
+            ticket.Flight.Departure <= clock.GetUtcNow()) return Conflict();
+
+        return File(BoardingPassPdf.Create(ticket), "application/pdf", $"Suz-{ticket.Id:N}.pdf");
     }
 
     [HttpPost("{id:guid}/cancellations")]
