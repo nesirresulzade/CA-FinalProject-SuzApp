@@ -1,5 +1,6 @@
+import { HomeSkeleton } from "../shared/ui/Skeleton";
 import { useEffect, useState, type ReactNode } from "react";
-import { View, Text, Button } from "react-native";
+import { View, Button } from "react-native";
 import { loadCatalog } from "../api/airports/catalog";
 export function CatalogGate({ children }: { children: ReactNode }) {
   const [version, retry] = useState(0),
@@ -15,16 +16,13 @@ export function CatalogGate({ children }: { children: ReactNode }) {
     };
   }, [version]);
   if (status === "ready") return children;
+  if (status === "loading") return <HomeSkeleton />;
   return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-      {status === "failed" ? (
-        <Button
-          title="Kataloqu yenidən yüklə"
-          onPress={() => retry((v) => v + 1)}
-        />
-      ) : (
-        <Text>Uçuş kataloqu yüklənir…</Text>
-      )}
+      <Button
+        title="Kataloqu yenidən yüklə"
+        onPress={() => retry((v) => v + 1)}
+      />
     </View>
   );
 }

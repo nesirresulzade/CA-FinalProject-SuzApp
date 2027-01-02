@@ -1,3 +1,4 @@
+import { ListSkeleton } from "../../shared/ui/Skeleton";
 import { Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -80,6 +81,7 @@ export function RouteSearch({
 }
 
 export function RouteSummary({
+  summaryPending,
   routeFlights,
   back,
   round,
@@ -91,6 +93,7 @@ export function RouteSummary({
   go,
 }: Pick<
   Journey,
+  | "summaryPending"
   | "routeFlights"
   | "back"
   | "round"
@@ -107,12 +110,19 @@ export function RouteSummary({
     ...l,
     flight: routeFlights(l.from, l.to, l.day)[0],
   }));
+  if (summaryPending)
+    return (
+      <Sections>
+        <Header back={back} title="Marşrut" />
+        <ListSkeleton count={segments.length} />
+      </Sections>
+    );
   if (legs.some((l) => !l.flight))
     return (
-      <>
+      <Sections>
         <Header back={back} title="Marşrut" />
         <T>Seçilmiş tarixlər üçün uçuş siyahısını yoxlayın.</T>
-      </>
+      </Sections>
     );
   const total = legs.reduce((sum, l) => sum + l.flight.price * count, 0);
   return (

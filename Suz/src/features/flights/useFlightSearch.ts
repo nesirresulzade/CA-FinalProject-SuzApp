@@ -72,11 +72,9 @@ export function useFlightSearch(token: string) {
   const choices = routeFlights(here, there, legDate).sort((a, b) =>
     sort === "Ən sürətli" ? a.duration - b.duration : a.price - b.price,
   );
-  const searchStatus = !selected
-    ? "Yüklənir…"
-    : selected.failed
-      ? "Uçuşlar yüklənmədi."
-      : "Bu tarixdə uyğun uçuş yoxdur.";
+  const searchStatus = selected?.failed
+    ? "Uçuşlar yüklənmədi."
+    : "Bu tarixdə uyğun uçuş yoxdur.";
   return {
     token,
     outFare,
@@ -85,6 +83,9 @@ export function useFlightSearch(token: string) {
     routePrice,
     destinationPrice,
     searchStatus,
+    searching: !selected,
+    destinationsPending: !forward,
+    summaryPending: !forward || (round && !reverse),
     origin,
     setOrigin,
     dest,

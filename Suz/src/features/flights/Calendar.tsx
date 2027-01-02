@@ -1,3 +1,4 @@
+import { Bone } from "../../shared/ui/Skeleton";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { C, s, T } from "../../shared/ui/ui";
@@ -69,6 +70,11 @@ export function Calendar({
           <T size={24}>›</T>
         </Pressable>
       </View>
+      {result?.failed && (
+        <T size={13} color={C.muted}>
+          Qiymətlər alınmadı. Tarixi seçə bilərsiniz.
+        </T>
+      )}
       <View style={{ flexDirection: "row" }}>
         {["B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B."].map((label) => (
           <View key={label} style={{ flex: 1 }}>
@@ -115,10 +121,15 @@ export function Calendar({
                 <T bold={selected} color={selected ? C.white : C.ink}>
                   {d}
                 </T>
-                {!disabled && price(iso) != null && (
-                  <T size={12} color={selected ? C.white : C.muted}>
-                    {price(iso)}₼
-                  </T>
+                {!disabled && !result ? (
+                  <Bone height={9} width="62%" />
+                ) : (
+                  !disabled &&
+                  price(iso) != null && (
+                    <T size={12} color={selected ? C.white : C.muted}>
+                      {price(iso)}₼
+                    </T>
+                  )
                 )}
               </Pressable>
             );

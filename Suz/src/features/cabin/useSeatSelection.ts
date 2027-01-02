@@ -76,10 +76,8 @@ export function useSeatSelection(
     activeFlight,
     seatStep: (assigned.length % count) + 1,
     suggestions: available.slice(0, 3),
-    inventoryStatus: occupied
-      ? ""
-      : ready
-        ? "Yerlər yenilənmədi. Yenidən yoxlanılır…"
-        : "Yerlər yoxlanılır…",
+    seatsPending: !ready,
+    inventoryStatus:
+      ready && !occupied ? "Yerlər yenilənmədi. Bağlantını yoxlayın." : "",
   };
 }

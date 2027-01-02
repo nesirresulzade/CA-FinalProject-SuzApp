@@ -5,6 +5,7 @@ export function useTrips(token: string, page: string) {
   const [tickets, setTickets] = useState<Ticket[]>([]),
     [current, setCurrent] = useState<Ticket>(),
     [tripTab, setTripTab] = useState("Aktiv uçuşlar");
+  const [cancelling, setCancelling] = useState("");
   const [tripError, error] = useState(""),
     [ready, setReady] = useState(false);
   useEffect(() => {
@@ -44,12 +45,16 @@ export function useTrips(token: string, page: string) {
     setTripTab("Aktiv uçuşlar");
   }
   async function cancel(id: string) {
+    if (cancelling) return;
+    setCancelling(id);
     try {
       await refund(token, id);
       setTickets(await getTickets(token));
       error("");
     } catch {
       error("Ləğv təsdiqlənmədi. Bileti yenidən yoxlayın.");
+    } finally {
+      setCancelling("");
     }
   }
   const upcoming = tickets
@@ -64,6 +69,7 @@ export function useTrips(token: string, page: string) {
     upcoming,
     save,
     ready,
+    cancelling,
     cancel,
     tripError,
   };

@@ -1,3 +1,4 @@
+import { DestinationSkeleton, ListSkeleton } from "../../shared/ui/Skeleton";
 import { Reveal, Sections } from "../../shared/ui/Motion";
 import React from "react";
 import { Pressable, View, ScrollView } from "react-native";
@@ -26,9 +27,15 @@ export function Home({
   upcoming,
   openTicket,
   exploreCabin,
+  ready,
+  destinationsPending,
+  searchStatus,
   destinationPrice,
 }: Pick<
   Journey,
+  | "ready"
+  | "destinationsPending"
+  | "searchStatus"
   | "destinationPrice"
   | "display"
   | "go"
@@ -47,6 +54,9 @@ export function Home({
   | "openTicket"
   | "exploreCabin"
 >) {
+  const destinations = Object.keys(cities).filter(
+    (c) => c !== origin && destinationPrice(c) != null,
+  );
   return (
     <View style={{ paddingBottom: 18 }}>
       <Reveal
@@ -172,57 +182,65 @@ export function Home({
             </View>
           </Card>
 
-          {upcoming && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => openTicket(upcoming)}
-              style={(p) => [
-                s.row,
-                {
-                  backgroundColor: C.dark,
-                  paddingHorizontal: 15,
-                  borderRadius: 19,
-                  gap: 13,
-                },
-                feedback(p),
-              ]}
-            >
-              <Glyph name="plane" color={C.lime} size={26} />
-              <View style={{ flex: 1, gap: 4, paddingVertical: 15 }}>
-                <T color="white" bold size={17}>
-                  {upcoming.from} → {upcoming.to}
-                </T>
-                <T size={12} color="#c5d7f7">
-                  {dayMonth(upcoming.date)} · {upcoming.time} · {upcoming.seat}
-                </T>
-              </View>
-              <View
-                style={{
-                  height: 46,
-                  borderRightColor: "#6881a4",
-                  borderRightWidth: 1,
-                  borderStyle: "dashed",
-                }}
-              />
-              <View style={{ alignItems: "center", gap: 4 }}>
-                <Glyph name="ticket" color={C.lime} />
-                <T size={12} bold color="white">
-                  Minik talonu
-                </T>
-              </View>
-            </Pressable>
+          {!ready ? (
+            <ListSkeleton count={1} />
+          ) : (
+            upcoming && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => openTicket(upcoming)}
+                style={(p) => [
+                  s.row,
+                  {
+                    backgroundColor: C.dark,
+                    paddingHorizontal: 15,
+                    borderRadius: 19,
+                    gap: 13,
+                  },
+                  feedback(p),
+                ]}
+              >
+                <Glyph name="plane" color={C.lime} size={26} />
+                <View style={{ flex: 1, gap: 4, paddingVertical: 15 }}>
+                  <T color="white" bold size={17}>
+                    {upcoming.from} → {upcoming.to}
+                  </T>
+                  <T size={12} color="#c5d7f7">
+                    {dayMonth(upcoming.date)} · {upcoming.time} ·{" "}
+                    {upcoming.seat}
+                  </T>
+                </View>
+                <View
+                  style={{
+                    height: 46,
+                    borderRightColor: "#6881a4",
+                    borderRightWidth: 1,
+                    borderStyle: "dashed",
+                  }}
+                />
+                <View style={{ alignItems: "center", gap: 4 }}>
+                  <Glyph name="ticket" color={C.lime} />
+                  <T size={12} bold color="white">
+                    Minik talonu
+                  </T>
+                </View>
+              </Pressable>
+            )
           )}
           <T bold size={21}>
             Seçilən tarixdə uçuşlar
           </T>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 12 }}
-          >
-            {Object.keys(cities)
-              .filter((c) => c !== origin && destinationPrice(c) != null)
-              .map((code) => (
+          {destinationsPending ? (
+            <DestinationSkeleton />
+          ) : destinations.length === 0 ? (
+            <T color={C.muted}>{searchStatus}</T>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12 }}
+            >
+              {destinations.map((code) => (
                 <Pressable
                   accessibilityRole="button"
                   key={code}
@@ -247,7 +265,8 @@ export function Home({
                   </T>
                 </Pressable>
               ))}
-          </ScrollView>
+            </ScrollView>
+          )}
           <Pressable
             accessibilityRole="button"
             style={(p) => [

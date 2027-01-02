@@ -66,19 +66,17 @@ export function Actions({
       break;
     case "passenger":
       action = (
-        <Btn disabled={busy} onPress={() => nextPassenger(() => go("pay"))}>
+        <Btn busy={busy} onPress={() => nextPassenger(() => go("pay"))}>
           {personIdx + 1 < count
             ? "Növbəti sərnişin"
-            : busy
-              ? "Yoxlanılır…"
-              : "Yerləri bron et · " + total + " ₼"}
+            : "Yerləri bron et · " + total + " ₼"}
         </Btn>
       );
       break;
     case "pay":
       action = (
-        <Btn disabled={busy} onPress={book}>
-          {busy ? "Saxlanılır…" : `Ödənişi təsdiqlə   ·   ${total} ₼`}
+        <Btn busy={busy} onPress={book}>
+          {`Ödənişi təsdiqlə   ·   ${total} ₼`}
         </Btn>
       );
       break;

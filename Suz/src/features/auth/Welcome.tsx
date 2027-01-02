@@ -79,7 +79,9 @@ export function Onboarding({ slide, setSlide, go }: AuthState) {
           justifyContent: "flex-end",
         }}
       >
-        <Panorama>{slide === 0 ? <City code="IST" /> : <Sky dim />}</Panorama>
+        {slide !== 1 && (
+          <Panorama>{slide === 0 ? <City code="IST" /> : <Sky dim />}</Panorama>
+        )}
         {slide === 0 ? (
           <Card style={{ margin: 14, gap: 6 }}>
             <View style={s.row}>
