@@ -115,9 +115,7 @@
   gap: 20px;
   min-width: 0;
 }
-.ticket-grid,
-.profile,
-.costs {
+.profile {
   align-items: start;
 }
 .ticket-grid .pass {
@@ -131,7 +129,7 @@
   display: flex;
   align-items: center;
   gap: 30px;
-  margin: 38px 0;
+  margin: clamp(22px, 2vw, 32px) 0;
 }
 .airports strong {
   display: block;
@@ -166,7 +164,31 @@
 .costs .btn {
   width: 100%;
 }
-.costs,
+.ticket-grid .costs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ticket-grid .costs .line {
+  flex: 1 0 auto;
+}
+.ticket-grid .costs .line b {
+  white-space: nowrap;
+}
+.ticket-grid .stack {
+  grid-template-rows: 1fr auto;
+  gap: var(--space);
+}
+.ticket-grid .stack .line b,
+.ticket-grid .fact {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ticket-grid .pass {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
 .profile {
   align-self: start;
 }
