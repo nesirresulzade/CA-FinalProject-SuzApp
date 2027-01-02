@@ -146,7 +146,7 @@ export function TicketPage({ booking: b }: { booking: Booking }) {
       <Heading
         back={"#flight/" + b.id + "/" + b.seat}
         title={b.ref}
-        subtitle={"Sifariş detalları · " + b.departure.slice(0, 10)}
+        subtitle={"Bilet detalları · " + b.departure.slice(0, 10)}
       />
       <div className="split ticket-grid">
         <div className="stack">
